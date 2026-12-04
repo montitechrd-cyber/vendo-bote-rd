@@ -56,6 +56,9 @@ const uploadReg = (req, res, next) => uploadRegMw(req, res, err => {
   if (!allValid(sent, path)) return res.status(400).json({ error: 'Un archivo no es una imagen o PDF válido.' });
   next();
 });
+// Longitud máxima de contraseña (login ya recortaba a 200): evita hashear textos enormes con scrypt
+const MAX_PASSWORD = 200;
+const PASSWORD_TOO_LONG = 'La contraseña no puede superar los 200 caracteres';
 const ID_NUMBER_RE = /^[A-Za-z0-9\-\s]{5,25}$/;
 
 // Marca el correo como pendiente de verificar y manda el enlace. Sin correo configurado (desarrollo) queda verificado.
@@ -119,15 +122,14 @@ router.post('/register', uploadReg, async (req, res) => {
     }
     if (!EMAIL_RE.test(email)) return res.status(400).json({ error: 'Correo inválido' });
     if (password.length < 8) return res.status(400).json({ error: 'La contraseña debe tener al menos 8 caracteres' });
+    if (password.length > MAX_PASSWORD) return res.status(400).json({ error: PASSWORD_TOO_LONG });
 
     // Cuentas anteriores (Clerk) y la del administrador no se pueden "reclamar" registrándose:
     // la contraseña se crea desde el enlace que llega a su correo.
     const existing = await db.queryOne('SELECT id, password_hash FROM users WHERE email = $1', [email]);
     if (existing || email === ADMIN_EMAIL) {
-      const msg = existing && existing.password_hash
-        ? 'Ya existe una cuenta con ese correo. Inicia sesión.'
-        : 'Ya existe una cuenta con ese correo. Usa "Olvidé mi contraseña" para crear tu contraseña.';
-      return res.status(409).json({ error: msg });
+      // Mismo texto exista o no contraseña: no se revela qué tipo de cuenta es
+      return res.status(409).json({ error: 'Ya existe una cuenta con ese correo. Inicia sesión o usa "Olvidé mi contraseña".' });
     }
 
     const pwHash = hashPassword(password);
@@ -469,6 +471,7 @@ router.post('/reset', async (req, res) => {
     const db = getDB();
     const password = String(req.body.password || '');
     if (password.length < 8) return res.status(400).json({ error: 'La contraseña debe tener al menos 8 caracteres' });
+    if (password.length > MAX_PASSWORD) return res.status(400).json({ error: PASSWORD_TOO_LONG });
     const user = await db.queryOne(
       'SELECT id, role, totp_enabled FROM users WHERE reset_token_hash = $1 AND reset_expires > NOW()',
       [hashResetToken(req.body.token)]
@@ -556,7 +559,8 @@ router.post('/me/password', authRequired, async (req, res) => {
     const db = getDB();
     const next = String(req.body.new_password || '');
     if (next.length < 8) return res.status(400).json({ error: 'La nueva contraseña debe tener al menos 8 caracteres' });
-    if (req.user.password_hash && !verifyPassword(String(req.body.current_password || ''), req.user.password_hash)) {
+    if (next.length > MAX_PASSWORD) return res.status(400).json({ error: PASSWORD_TOO_LONG });
+    if (req.user.password_hash && !verifyPassword(String(req.body.current_password || '').slice(0, 200), req.user.password_hash)) {
       return res.status(401).json({ error: 'La contraseña actual no es correcta' });
     }
     const nextHash = hashPassword(next);

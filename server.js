@@ -9,6 +9,7 @@ const rateLimit = require('express-rate-limit');
 const path = require('path');
 const fs = require('fs');
 const { init, getDB } = require('./database');
+const { sameSiteOnly, noStoreApi, describeError } = require('./middleware/api-guards');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -78,8 +79,9 @@ const allowedOrigins = isDev
   : [process.env.SITE_URL || 'https://vendoboterd.com'];
 app.use(cors({ origin: allowedOrigins, credentials: true }));
 
-app.use(express.json({ limit: '10mb' }));
-app.use(express.urlencoded({ extended: true, limit: '10mb' }));
+// Ninguna ruta JSON necesita más de unos KB (los archivos van por multer, con su propio límite)
+app.use(express.json({ limit: '100kb' }));
+app.use(express.urlencoded({ extended: true, limit: '100kb' }));
 // Fotos/videos/CSS/JS: cache largo en el navegador. Son cientos de MB de medios
 // (varios videos pesan 40-70MB) — sin esto, cada visita los vuelve a descargar
 // completos en vez de servirlos desde la caché local a partir de la segunda vista.
@@ -92,6 +94,14 @@ app.use(require('./routes/seo'));
 // Fotos de embarcaciones: si el navegador acepta WebP y existe la versión .webp junto al
 // original (foo.jpeg -> foo.jpeg.webp), se sirve esa; las rutas guardadas no cambian.
 const IMG_ROOT = path.join(__dirname, 'public', 'assets', 'img');
+// Notas internas (DESCRIPCION.txt, DATOS.txt...) que viven junto a las fotos: nunca se sirven (precios internos/antiguos).
+// Se compara la ruta ya decodificada y normalizada para que %2F o // no la eludan. robots.txt y sitemap no están bajo /assets.
+app.use((req, res, next) => {
+  let p;
+  try { p = path.posix.normalize(decodeURIComponent(req.path).replace(/\\/g, '/')); } catch { return next(); }
+  if (/^\/assets\/.+\.txt$/i.test(p)) return res.status(404).end();
+  next();
+});
 app.use('/assets/img', (req, res, next) => {
   if (req.method !== 'GET' || !/^\/(RENTAS|VENTAS)\//.test(req.path) || !/\.(jpe?g|png)$/i.test(req.path)) return next();
   res.setHeader('Vary', 'Accept');
@@ -131,6 +141,9 @@ const apiLimiter = rateLimit({
   skip: (req) => /^\/payments\/azul\/(approved|declined|cancelled)\//.test(req.path),
 });
 app.use('/api', apiLimiter);
+// Datos personales y comprobantes fuera de la caché del navegador; y nada que cambie datos puede venir de otro sitio (CSRF)
+app.use('/api', noStoreApi);
+app.use('/api', sameSiteOnly([process.env.SITE_URL || 'https://vendoboterd.com']));
 
 // Límite estricto para acciones sensibles: crear reservas y subir comprobantes de pago
 const writeLimiter = rateLimit({
@@ -228,7 +241,10 @@ app.get('*', (req, res) => {
 // malformado, límite de tamaño de Multer, etc.) cae aquí. Nunca se expone el
 // stack trace ni el mensaje interno al cliente, solo un JSON genérico.
 app.use((err, req, res, next) => {
-  console.error(err);
+  // Nunca console.error(err): el error de JSON malformado lleva el cuerpo recibido (contraseñas incluidas)
+  console.error(describeError(err, req));
+  if (err.type === 'entity.parse.failed') return res.status(400).json({ error: 'JSON inválido' });
+  if (err.type === 'entity.too.large') return res.status(413).json({ error: 'La solicitud es demasiado grande' });
   if (err.code === 'LIMIT_FILE_SIZE') return res.status(413).json({ error: 'El archivo supera el tamaño máximo permitido (10MB)' });
   if (res.headersSent) return next(err);
   res.status(err.status || 500).json({ error: 'Error del servidor' });
@@ -243,6 +259,12 @@ init().then(() => {
   require('./utils/card-expiry-job').startCardExpiryJob(getDB(), require('./utils/email'), Number(process.env.CARD_EXPIRY_INTERVAL_MS) || undefined);
   if (process.env.NODE_ENV === 'production' && process.env.AZUL_ENV !== 'prod' && process.env.AZUL_ALLOW_TEST_IN_PROD === '1') {
     console.warn('AVISO: AZUL_ALLOW_TEST_IN_PROD=1 con AZUL_ENV distinto de "prod": el pago con tarjeta usa el entorno de PRUEBAS de AZUL en producción. Quítalo al terminar.');
+  }
+  if (process.env.NODE_ENV === 'production') {
+    if (!process.env.EMAIL_USER || !process.env.EMAIL_PASS) {
+      console.warn('AVISO: faltan EMAIL_USER/EMAIL_PASS en producción: no saldrán correos (verificación de cuenta, avisos de pago ni recibos)' + (process.env.AZUL_MERCHANT_ID && process.env.AZUL_AUTH_KEY ? ' y los pagos aprobados con tarjeta quedarán SIN recibo por correo.' : '.'));
+    }
+    if (!process.env.ADMIN_EMAIL) console.warn('AVISO: falta ADMIN_EMAIL en producción: se usa el administrador por defecto del código. Defínelo en Railway.');
   }
   app.listen(PORT, () => {
     console.log(`\n  VENDO BOTE RD - Servidor corriendo en http://localhost:${PORT}\n`);

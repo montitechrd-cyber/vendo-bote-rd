@@ -56,7 +56,13 @@ function parseCookies(header) {
   const out = {};
   String(header || '').split(';').forEach(part => {
     const i = part.indexOf('=');
-    if (i > 0) out[part.slice(0, i).trim()] = decodeURIComponent(part.slice(i + 1).trim());
+    if (i > 0) {
+      // Una cookie mal codificada (de cualquier nombre) no debe tumbar la sesión: se conserva el texto tal cual
+      const raw = part.slice(i + 1).trim();
+      let val = raw;
+      try { val = decodeURIComponent(raw); } catch {}
+      out[part.slice(0, i).trim()] = val;
+    }
   });
   return out;
 }

@@ -39,3 +39,12 @@ test('adminDenial: usuario, admin sin 2FA, admin con 2FA sin marca y admin compl
   assert.equal(d.status, 401); assert.equal(d.body.code, 'mfa_required');
   assert.equal(adminDenial({ role: 'admin', totp_enabled: true, mfaOk: true }), null);
 });
+
+test('una cookie mal codificada no lanza y no impide leer la sesión', () => {
+  const tok = s.createToken(5, 'h');
+  const req = { headers: { cookie: `otra=%E0%A4%A; vbr_session=${tok}; x=100%` } };
+  let out;
+  assert.doesNotThrow(() => { out = s.sessionFromRequest(req); });
+  assert.equal(out && out.uid, 5);
+  assert.equal(s.sessionFromRequest({ headers: { cookie: 'vbr_session=%zz' } }), null);
+});
