@@ -61,12 +61,17 @@ const MAX_PASSWORD = 200;
 const PASSWORD_TOO_LONG = 'La contraseña no puede superar los 200 caracteres';
 const ID_NUMBER_RE = /^[A-Za-z0-9\-\s]{5,25}$/;
 
+// Tope de correos de cuenta (verificación / recuperación) por dirección de destino y día, contado en memoria.
+const MAIL_PER_DAY = 5;
+const mailAllowed = (kind, to) => allowEvent(`mail:${kind}:${String(to).toLowerCase()}`, MAIL_PER_DAY, 24 * 60 * 60 * 1000);
+
 // Marca el correo como pendiente de verificar y manda el enlace. Sin correo configurado (desarrollo) queda verificado.
 async function startEmailVerification(db, user, req) {
   if (!process.env.EMAIL_USER) {
     await db.run('UPDATE users SET email_verified = true WHERE id = $1', [user.id]);
     return;
   }
+  if (!mailAllowed('verify', user.email)) return; // tope diario por destinatario: no se usa el sitio para inundar un buzón
   const { token, hash } = newResetToken();
   await db.run("UPDATE users SET email_verified = false, email_verify_hash = $1, email_verify_expires = NOW() + INTERVAL '48 hours' WHERE id = $2", [hash, user.id]);
   const link = `${siteUrl(req)}/auth.html?verify=${encodeURIComponent(token)}`;
@@ -452,7 +457,7 @@ router.post('/forgot', async (req, res) => {
         await db.run("INSERT INTO users (name, email, role) VALUES ($1, $2, 'admin')", ['Administrador', email]);
         user = await db.queryOne('SELECT id, name, email FROM users WHERE email = $1', [email]);
       }
-      if (user) {
+      if (user && mailAllowed('reset', user.email)) {
         const { token, hash } = newResetToken();
         await db.run("UPDATE users SET reset_token_hash = $1, reset_expires = NOW() + INTERVAL '1 hour' WHERE id = $2", [hash, user.id]);
         const link = `${siteUrl(req)}/auth.html?reset=${encodeURIComponent(token)}`;

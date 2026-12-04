@@ -5,7 +5,8 @@
 const express = require('express');
 const crypto = require('node:crypto');
 const { getDB } = require('../database');
-const { optionalAuth, authRequired, adminRequired } = require('../middleware/auth');
+const { optionalAuth, authRequired, adminRequired, denyUnlessAdmin } = require('../middleware/auth');
+const { audit } = require('../utils/audit');
 const emailUtil = require('../utils/email');
 const azul = require('../utils/azul');
 const { computeQuote } = require('../utils/booking-quote');
@@ -17,6 +18,7 @@ const { getUsdDopRate, inRange: rateInRange } = require('../utils/rates');
 
 const router = express.Router();
 
+const ALT_MERCHANT_NAME = 'VENDO BOTE RD';
 const RATE_ERROR = 'No pudimos obtener la tasa del día; intenta de nuevo o paga por transferencia';
 const USER_HOLD_ERROR = 'Ya tienes un pago con tarjeta en curso. Complétalo o espera 15 minutos.';
 const RESPONSE_FIELDS = ['OrderNumber', 'Amount', 'AuthorizationCode', 'DateTime', 'ResponseCode', 'IsoCode', 'ResponseMessage', 'ErrorDescription', 'RRN', 'AuthHash',
@@ -203,6 +205,7 @@ async function startPayment(deps, user, body) {
   const fields = azul.buildPaymentFields({
     merchantId: env.AZUL_MERCHANT_ID,
     merchantName: env.AZUL_MERCHANT_NAME || 'VENDO BOTE RD',
+    altMerchantName: ALT_MERCHANT_NAME, // descriptor corto del estado de cuenta (≤25, sin comillas): menos disputas
     orderNumber,
     amountDop: amountCents / 100,
     itbisDop: itbisCents / 100,
@@ -429,6 +432,65 @@ router.post('/start', authRequired, async (req, res) => {
   }
 });
 
+// ---------- comprobante en pantalla ----------
+// Datos del pago APROBADO de una reserva, para mostrarlos en la pantalla de resultado (la Página de Pago de AZUL ya no
+// los muestra: ShowTransactionResult=0). Nunca incluye datos de tarjeta (el servidor no los tiene). Devuelve null si no hay
+// un pago aprobado para esa referencia. Formatos DCC de AZUL: tasa con 4 decimales, margen y monto con 2.
+async function loadApprovedReceipt(db, ref) {
+  if (typeof ref !== 'string' || !/^VB-\d+$/.test(ref)) return null;
+  const row = await db.queryOne(
+    `SELECT b.booking_ref, b.user_id, cp.order_number, cp.amount_dop_cents, cp.itbis_dop_cents, cp.usd_total, cp.usd_dop_rate,
+            cp.authorization_code, cp.rrn, cp.azul_datetime, cp.completed_at, cp.is_test,
+            cp.dcc_currency, cp.dcc_amount, cp.dcc_rate, cp.dcc_markup
+     FROM bookings b JOIN card_payments cp ON cp.booking_id = b.id
+     WHERE b.booking_ref = $1 AND cp.status = 'approved'
+     ORDER BY cp.id DESC LIMIT 1`,
+    [ref]
+  );
+  if (!row) return null;
+  const total = Number(row.amount_dop_cents), itbis = Number(row.itbis_dop_cents);
+  const num = (v, div) => (v != null && /^\d{1,18}$/.test(String(v)) ? Number(v) / div : null);
+  const dcc = row.dcc_currency ? {
+    currency: row.dcc_currency, amount: num(row.dcc_amount, 100), rate: num(row.dcc_rate, 10000), markup_percent: num(row.dcc_markup, 100),
+  } : null;
+  return {
+    user_id: row.user_id,
+    receipt: {
+      booking_ref: row.booking_ref,
+      date: row.azul_datetime || null,
+      paid_at: row.completed_at || null,
+      base_dop: (total - itbis) / 100,
+      itbis_dop: itbis / 100,
+      total_dop: total / 100,
+      usd_total: row.usd_total != null ? Number(row.usd_total) : null,
+      usd_dop_rate: row.usd_dop_rate != null ? Number(row.usd_dop_rate) : null,
+      authorization_code: row.authorization_code || null,
+      rrn: row.rrn || null,
+      order_number: row.order_number,
+      is_test: row.is_test === true,
+      dcc,
+    },
+  };
+}
+
+// Solo el dueño de la reserva (o un admin con 2FA) puede ver el comprobante.
+router.get('/receipt/:ref', authRequired, async (req, res) => {
+  res.set('Cache-Control', 'private, no-store');
+  try {
+    const db = getDB();
+    const found = await loadApprovedReceipt(db, req.params.ref);
+    if (!found) return res.status(404).json({ error: 'Comprobante no disponible' });
+    if (found.user_id !== req.user.id) {
+      if (denyUnlessAdmin(req, res)) return;
+      await audit(db, req, 'card_receipt.view', 'booking', found.receipt.booking_ref);
+    }
+    res.json(found.receipt);
+  } catch (e) {
+    console.error('AZUL: error al leer el comprobante:', e.message);
+    res.status(500).json({ error: 'Error del servidor' });
+  }
+});
+
 router.get('/:kind(approved|declined|cancelled)/:orderNumber', async (req, res) => {
   let result = { estado: 'revision', ref: undefined };
   try {
@@ -450,6 +512,8 @@ module.exports = router;
 module.exports.handleReturn = handleReturn;
 module.exports.dccFromParams = dccFromParams;
 module.exports.startPayment = startPayment;
+module.exports.loadApprovedReceipt = loadApprovedReceipt;
+module.exports.ALT_MERCHANT_NAME = ALT_MERCHANT_NAME;
 module.exports.generateOrderNumber = generateOrderNumber;
 module.exports.resolveActionUrl = resolveActionUrl;
 module.exports.cardEnabled = cardEnabled;

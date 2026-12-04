@@ -67,3 +67,41 @@ test('USD_DOP_RATE manual fuera de rango se rechaza; dentro se acepta', async ()
   assert.equal((await rates.getUsdDopRate({ forCard: true })).rate, 58.5);
   clean();
 });
+
+test('las dos fuentes se consultan en paralelo y la primera válida gana', async () => {
+  clean();
+  const urls = [];
+  const lento = async (url) => { urls.push(url); await new Promise((r) => setTimeout(r, 30)); return url.includes('open.er-api.com') ? { rates: { DOP: 59 } } : { date: 'x', usd: { dop: 58 } }; };
+  const t0 = Date.now();
+  const r = await rates.getUsdDopRate({ getJson: lento });
+  assert.equal(urls.length, 2);
+  assert.equal(r.rate, 59);
+  assert.ok(Date.now() - t0 < 80, 'en paralelo, no una tras otra');
+  clean();
+});
+
+test('tasa vencida con el servicio caído: se sirve la última con aviso de antigüedad; tarjeta solo hasta 24 h', async () => {
+  clean();
+  let t = 1_000_000;
+  const now = () => t;
+  await rates.getUsdDopRate({ getJson: okJson(58), now });
+  const caido = async () => { throw new Error('sin red'); };
+  t += 2 * 60 * 60 * 1000;
+  const r = await rates.getUsdDopRate({ getJson: caido, now });
+  assert.equal(r.rate, 58); assert.equal(r.stale, true); assert.equal(r.age_minutes, 120);
+  assert.equal((await rates.getUsdDopRate({ forCard: true, getJson: caido, now })).rate, 58); // < 24 h
+  t += 23 * 60 * 60 * 1000;
+  await assert.rejects(() => rates.getUsdDopRate({ forCard: true, getJson: caido, now }));
+  clean();
+});
+
+test('sin tasa en memoria y servicio caído: el segundo intento falla rápido (sin esperar otra vez)', async () => {
+  clean();
+  let llamadas = 0;
+  const caido = async () => { llamadas++; throw new Error('sin red'); };
+  await assert.rejects(() => rates.getUsdDopRate({ getJson: caido }));
+  const n = llamadas;
+  await assert.rejects(() => rates.getUsdDopRate({ getJson: caido }));
+  assert.equal(llamadas, n);
+  clean();
+});

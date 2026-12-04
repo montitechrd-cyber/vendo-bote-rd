@@ -15,6 +15,9 @@ const CONTACT_EMAIL = process.env.CONTACT_EMAIL || 'info@vendoboterd.com';
 // Avisos de reservas y comprobantes: llegan al correo admin y a Penélope (se pueden sumar más en NOTIFY_EMAILS, separados por coma)
 const ADMIN_RECIPIENTS = [...new Set([ADMIN_EMAIL, 'penelope.1021@hotmail.com', ...(process.env.NOTIFY_EMAILS || '').split(',')].map(e => e.trim()).filter(Boolean))];
 
+// Debe coincidir con la política de entrega (public/entrega.html): llegar 15 minutos antes del turno.
+const ARRIVE_MINUTES = 15;
+
 function slotLabel(s) {
   if (s === '9am-3pm')   return '9:00 AM – 3:00 PM';
   if (s === '4pm-10pm')  return '4:00 PM – 10:00 PM';
@@ -125,7 +128,7 @@ async function sendPaymentApproved(booking, user) {
       <div class="box-title">Información Importante</div>
       <div class="row"><span class="lbl">Punto de salida</span><span class="val">${booking.boat_location || 'Boca Chica'}</span></div>
       <div class="row"><span class="lbl">Horario</span><span class="val">${slotLabel(booking.schedule)}</span></div>
-      <div class="row"><span class="lbl">Llega</span><span class="val">30 min antes del turno</span></div>
+      <div class="row"><span class="lbl">Llega</span><span class="val">${ARRIVE_MINUTES} min antes del turno</span></div>
     </div>
     <p style="font-size:13px;color:#5B84A8;line-height:1.7;margin-top:16px;">
       Para cualquier consulta o petición especial, contáctanos al WhatsApp o responde este correo.<br/>
@@ -307,7 +310,11 @@ function cardReceiptHtml(booking, user, payment) {
 }
 
 async function sendCardReceipt(booking, user, payment) {
-  if (!process.env.EMAIL_USER) return;
+  if (!process.env.EMAIL_USER) {
+    console.warn(`AZUL: sin EMAIL_USER no se envió el recibo de la reserva ${booking && booking.booking_ref}; entrégalo al cliente por otro medio`);
+    return;
+  }
+  const testTag = payment && payment.is_test ? 'PRUEBA sin cobro real · ' : '';
   const userHtml = cardReceiptHtml(booking, user, payment);
   const adminHtml = wrap('Pago con tarjeta aprobado', `
     <p class="greeting">Reserva pagada con tarjeta</p>
@@ -317,8 +324,8 @@ async function sendCardReceipt(booking, user, payment) {
     <div class="box"><div class="box-title">Pago</div>${cardPaymentRows(payment)}</div>
   `);
   await Promise.all([
-    transporter.sendMail({ from: `"Vendo Bote RD" <${process.env.EMAIL_USER}>`, to: user.email, subject: `🧾 Recibo de pago · reserva ${booking.booking_ref} — Vendo Bote RD`, html: userHtml }),
-    transporter.sendMail({ from: `"Vendo Bote RD" <${process.env.EMAIL_USER}>`, to: ADMIN_RECIPIENTS, subject: `💳 Pago con tarjeta aprobado: ${booking.booking_ref}`, html: adminHtml }),
+    transporter.sendMail({ from: `"Vendo Bote RD" <${process.env.EMAIL_USER}>`, to: user.email, subject: `🧾 ${testTag}Recibo de pago · reserva ${booking.booking_ref} — Vendo Bote RD`, html: userHtml }),
+    transporter.sendMail({ from: `"Vendo Bote RD" <${process.env.EMAIL_USER}>`, to: ADMIN_RECIPIENTS, subject: `💳 ${testTag}Pago con tarjeta aprobado: ${booking.booking_ref}`, html: adminHtml }),
   ]);
 }
 
@@ -416,7 +423,7 @@ async function sendRescheduleClient(booking, user, before, info = {}) {
     subject: `📅 Nueva fecha para tu reserva ${booking.booking_ref} — Vendo Bote RD`,
     html: wrap('Nueva fecha de tu reserva', `
       <p class="greeting">Hola ${esc(user.name)},</p>
-      <p class="intro">${why} Recuerda llegar 30 minutos antes del turno.</p>
+      <p class="intro">${why} Recuerda llegar ${ARRIVE_MINUTES} minutos antes del turno.</p>
       <div class="box"><div class="box-title">Tu reserva</div>${rescheduleRows(booking, before, info)}</div>
       <div class="cta"><a class="btn" href="${SITE_URL}/dashboard.html">Ver mi reserva</a></div>
     `),
@@ -454,4 +461,4 @@ async function sendEmailVerification(user, link) {
   });
 }
 
-module.exports = { sendPaymentSubmittedAdmin, sendPaymentApproved, sendPaymentRejected, sendCardReceipt, cardReceiptHtml, sendCardNeedsReview, sendCardsExpiredUnconfirmed, sendCardDuplicateApproval, sendRescheduleAdmin, sendRescheduleClient, sendPasswordReset, sendEmailVerification };
+module.exports = { ARRIVE_MINUTES, sendPaymentSubmittedAdmin, sendPaymentApproved, sendPaymentRejected, sendCardReceipt, cardReceiptHtml, sendCardNeedsReview, sendCardsExpiredUnconfirmed, sendCardDuplicateApproval, sendRescheduleAdmin, sendRescheduleClient, sendPasswordReset, sendEmailVerification };

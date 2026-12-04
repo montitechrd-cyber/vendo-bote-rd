@@ -189,7 +189,8 @@ router.get('/', adminRequired, async (req, res) => {
     const { status, payment_status } = req.query;
     let sql = `SELECT b.*, bt.name as boat_name, bt.location as boat_location, bt.images as boat_images,
                u.name as user_name, u.last_name as user_last_name, u.email as user_email, u.phone as user_phone,
-               p.status as pay_status, p.reference_number, p.receipt_filename, p.bank_name
+               p.status as pay_status, p.reference_number, p.receipt_filename, p.bank_name,
+               (SELECT bool_or(cp.is_test) FROM card_payments cp WHERE cp.booking_id = b.id) AS card_is_test
                FROM bookings b
                JOIN boats bt ON b.boat_id = bt.id
                JOIN users u ON b.user_id = u.id
