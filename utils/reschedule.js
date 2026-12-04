@@ -3,6 +3,7 @@
 // Todo se calcula en hora de República Dominicana (utils/booking-time).
 const { nowInDR, slotStartMinutes, isSlotClosed } = require('./booking-time');
 const { validSchedulesFor } = require('./booking-quote');
+const { isRealDate } = require('./dates');
 
 const MIN_HOURS_NOTICE = 24;       // el cliente debe cambiar con 24 h o más de antelación
 const CLIENT_WINDOW_DAYS = 90;     // el cliente: hasta 90 días después de la fecha original
@@ -11,7 +12,6 @@ const PRICE_DIFF_MSG = 'Ese turno cuesta más. Escríbenos por WhatsApp (+1 407 
 const FREE_REASONS = ['weather', 'authority', 'vendor']; // causas ajenas al cliente: sin regla de precio
 const REASONS = [...FREE_REASONS, 'other'];
 
-const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const fail = (status, code, error) => ({ ok: false, status, code, error });
 const OK = { ok: true };
 
@@ -22,9 +22,6 @@ function dayNumber(dateStr) {
 function addDays(dateStr, n) {
   const [y, m, d] = dateStr.split('-').map(Number);
   return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10);
-}
-function isRealDate(dateStr) {
-  return DATE_RE.test(String(dateStr)) && addDays(dateStr, 0) === dateStr;
 }
 // Suma meses de calendario y recorta al último día del mes si hace falta (31 ene + 1 mes = 28/29 feb)
 function addMonths(dateStr, n) {

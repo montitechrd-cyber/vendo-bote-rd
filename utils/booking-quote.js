@@ -1,6 +1,7 @@
 // Cotización y validación de una reserva (USD). Función pura: la usan la reserva por
 // transferencia y el pago con tarjeta para que ambas cobren exactamente lo mismo.
 const { isSlotClosed } = require('./booking-time');
+const { isRealDate } = require('./dates');
 
 const fail = (status, error) => ({ ok: false, status, error });
 
@@ -30,8 +31,8 @@ function computeQuote(boatRow, body, now = new Date()) {
   const guestsNum = Math.max(1, parseInt(guests, 10) || 1);
   if (guestsNum > maxCapacity) return fail(400, `Máximo ${maxCapacity} personas`);
 
+  if (!isRealDate(start_date)) return fail(400, 'Fecha inválida');
   const start = new Date(start_date + 'T00:00:00');
-  if (isNaN(start)) return fail(400, 'Fecha inválida');
   // Hora de República Dominicana: no se cotiza/reserva un turno que ya pasó ni con menos de 2 horas de antelación.
   if (isSlotClosed(start_date, schedule, now)) {
     return fail(400, 'Este turno ya no está disponible: hay que reservar al menos 2 horas antes del horario.');

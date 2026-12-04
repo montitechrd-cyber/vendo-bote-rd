@@ -179,6 +179,16 @@ router.get('/:slug', async (req, res) => {
   }
 });
 
+// ?year=2026&month=3 -> { from: '2026-03-01', to: '2026-04-01' }; null si no son un año y un mes válidos
+function monthRange(year, month) {
+  const y = /^\d{4}$/.test(String(year)) ? Number(year) : NaN;
+  const m = /^\d{1,2}$/.test(String(month)) ? Number(month) : NaN;
+  if (!(y >= 2000 && y <= 2100 && m >= 1 && m <= 12)) return null;
+  const pad = (n) => String(n).padStart(2, '0');
+  const ny = m === 12 ? y + 1 : y, nm = m === 12 ? 1 : m + 1;
+  return { from: `${y}-${pad(m)}-01`, to: `${ny}-${pad(nm)}-01` };
+}
+
 router.get('/:id/availability', async (req, res) => {
   try {
     const db = getDB();
@@ -193,9 +203,11 @@ router.get('/:id/availability', async (req, res) => {
     let sql = `SELECT start_date, schedule FROM bookings WHERE boat_id = $1 AND status IN ('confirmed','pending') AND payment_status = ANY($2) AND (payment_status <> 'card_pending' OR created_at > NOW() - INTERVAL '${HOLD_MINUTES} minutes')`;
     const params = [boat.id, SLOT_HOLDING_PAYMENT_STATUSES];
 
-    if (year && month && Number.isInteger(parseInt(year, 10)) && Number.isInteger(parseInt(month, 10))) {
-      sql += ` AND EXTRACT(YEAR FROM start_date::date) = $3 AND EXTRACT(MONTH FROM start_date::date) = $4`;
-      params.push(parseInt(year), parseInt(month));
+    const range = monthRange(year, month);
+    if (range) {
+      // Rango de texto (start_date es TEXT 'YYYY-MM-DD'): un dato malo en la tabla ya no puede romper el calendario con un cast a date
+      sql += ` AND start_date >= $3 AND start_date < $4`;
+      params.push(range.from, range.to);
     }
     sql += ' ORDER BY start_date ASC';
 
@@ -208,3 +220,4 @@ router.get('/:id/availability', async (req, res) => {
 });
 
 module.exports = router;
+module.exports.monthRange = monthRange;

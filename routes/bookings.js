@@ -24,6 +24,7 @@ const { isSlotClosed } = require('../utils/booking-time');
 const { allValid } = require('../utils/filecheck');
 const { computeQuote } = require('../utils/booking-quote');
 const { generateRef } = require('../utils/booking-ref');
+const { isRealDate } = require('../utils/dates');
 const { SLOT_HOLDING_PAYMENT_STATUSES, expireCardHolds } = require('../utils/card-holds');
 const { validSchedulesFor } = require('../utils/booking-quote');
 const resched = require('../utils/reschedule');
@@ -54,7 +55,7 @@ router.post('/', authRequired, uploadReceipt, async (req, res) => {
     let { special_requests } = req.body;
     if (!boat_id || !start_date || !schedule) return res.status(400).json({ error: 'Datos de reserva incompletos' });
     if (!/^\d+$/.test(String(boat_id))) return res.status(400).json({ error: 'Embarcación inválida' });
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(String(start_date))) return res.status(400).json({ error: 'Fecha inválida' });
+    if (!isRealDate(start_date)) return res.status(400).json({ error: 'Fecha inválida' });
     if (special_requests != null) {
       special_requests = String(special_requests).slice(0, 500);
     }

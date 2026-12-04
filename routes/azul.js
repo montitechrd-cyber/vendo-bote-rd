@@ -10,6 +10,7 @@ const emailUtil = require('../utils/email');
 const azul = require('../utils/azul');
 const { computeQuote } = require('../utils/booking-quote');
 const { generateRef } = require('../utils/booking-ref');
+const { isRealDate } = require('../utils/dates');
 const { SLOT_HOLDING_PAYMENT_STATUSES, expireCardHolds } = require('../utils/card-holds');
 const { getUsdDopRate, inRange: rateInRange } = require('../utils/rates');
 
@@ -126,7 +127,7 @@ async function startPayment(deps, user, body) {
   let { boat_id, start_date, schedule, guests, package_hours, extra_hours, meal_addons, birthday_combo, special_requests } = b;
   if (!boat_id || !start_date || !schedule) return fail(400, 'Datos de reserva incompletos');
   if (!/^\d+$/.test(String(boat_id))) return fail(400, 'Embarcación inválida');
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(start_date))) return fail(400, 'Fecha inválida');
+  if (!isRealDate(start_date)) return fail(400, 'Fecha inválida');
   if (special_requests != null) special_requests = String(special_requests).slice(0, 500);
 
   const boatRow = await db.queryOne('SELECT * FROM boats WHERE id = $1 AND available = true', [boat_id]);
