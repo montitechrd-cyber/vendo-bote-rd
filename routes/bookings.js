@@ -13,7 +13,7 @@ const MIME = { '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png',
 
 const upload = multer({
   storage,
-  limits: { fileSize: 10 * 1024 * 1024 },
+  limits: { fileSize: 10 * 1024 * 1024, fields: 30, parts: 40, fieldSize: 64 * 1024 },
   fileFilter: (req, file, cb) => {
     const allowed = ['.jpg','.jpeg','.png','.pdf','.webp'];
     cb(null, allowed.includes(path.extname(file.originalname).toLowerCase()));

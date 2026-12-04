@@ -23,14 +23,16 @@ router.use(['/login', '/forgot', '/reset', '/google', '/verify-email', '/2fa'], 
 
 const DOC_EXT = ['.jpg', '.jpeg', '.png', '.pdf', '.webp'];
 const MIME = { '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp', '.pdf': 'application/pdf' };
+// Topes de campos y partes del multipart (defensa extra contra peticiones malformadas o abusivas)
+const FORM_LIMITS = { fields: 30, parts: 40, fieldSize: 64 * 1024 };
 const uploadId = multer({
   storage: multer.memoryStorage(),
-  limits: { fileSize: 10 * 1024 * 1024 },
+  limits: { fileSize: 10 * 1024 * 1024, ...FORM_LIMITS },
   fileFilter: (req, file, cb) => cb(null, DOC_EXT.includes(path.extname(file.originalname).toLowerCase()))
 });
 const uploadAvatarMw = multer({
   storage: multer.memoryStorage(),
-  limits: { fileSize: 2 * 1024 * 1024 },
+  limits: { fileSize: 2 * 1024 * 1024, ...FORM_LIMITS },
   fileFilter: (req, file, cb) => cb(null, ['.jpg', '.jpeg', '.png', '.webp'].includes(path.extname(file.originalname).toLowerCase()))
 });
 // Convierte errores de multer (archivo muy grande) en una respuesta clara
@@ -45,7 +47,7 @@ const uploadAvatar = withUpload(uploadAvatarMw, 'avatar', 'La foto es demasiado 
 // Registro: la foto de perfil y el documento llegan junto a los datos (ambos opcionales)
 const uploadRegMw = multer({
   storage: multer.memoryStorage(),
-  limits: { fileSize: 10 * 1024 * 1024 },
+  limits: { fileSize: 10 * 1024 * 1024, ...FORM_LIMITS },
   fileFilter: (req, file, cb) => DOC_EXT.includes(path.extname(file.originalname).toLowerCase()) ? cb(null, true) : cb(new Error('tipo no permitido'))
 }).fields([{ name: 'avatar', maxCount: 1 }, { name: 'id_document', maxCount: 1 }]);
 const uploadReg = (req, res, next) => uploadRegMw(req, res, err => {
