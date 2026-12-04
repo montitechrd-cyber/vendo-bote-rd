@@ -11,7 +11,8 @@ const azul = require('../utils/azul');
 const { computeQuote } = require('../utils/booking-quote');
 const { generateRef } = require('../utils/booking-ref');
 const { isRealDate } = require('../utils/dates');
-const { SLOT_HOLDING_PAYMENT_STATUSES, expireCardHolds } = require('../utils/card-holds');
+const { SLOT_HOLDING_PAYMENT_STATUSES, expireCardHolds, WAITING_SQL, MAX_WAITING, WAITING_MSG } = require('../utils/card-holds');
+const { withUserLock } = require('../utils/user-lock');
 const { getUsdDopRate, inRange: rateInRange } = require('../utils/rates');
 
 const router = express.Router();
@@ -121,8 +122,8 @@ async function startPayment(deps, user, body) {
   const failed = await db.queryOne("SELECT COUNT(*)::int AS n FROM bookings WHERE user_id = $1 AND payment_method = 'card' AND payment_status IN ('expired','cancelled','rejected') AND created_at > NOW() - INTERVAL '24 hours'", [user.id]);
   if (failed.n >= 5) return fail(429, 'Has iniciado muchos pagos con tarjeta sin completarlos hoy. Intenta de nuevo mañana o paga por transferencia.');
 
-  const waiting = await db.queryOne("SELECT COUNT(*)::int AS n FROM bookings WHERE user_id = $1 AND status = 'pending' AND payment_status IN ('submitted','card_pending')", [user.id]);
-  if (waiting.n >= 3) return fail(429, 'Ya tienes 3 reservas esperando verificación de pago. Espera a que las revisemos antes de crear otra.');
+  const waiting = await db.queryOne(WAITING_SQL, [user.id]); // aviso rápido; el control definitivo es atómico, en el INSERT
+  if (waiting.n >= MAX_WAITING) return fail(429, WAITING_MSG);
 
   let { boat_id, start_date, schedule, guests, package_hours, extra_hours, meal_addons, birthday_combo, special_requests } = b;
   if (!boat_id || !start_date || !schedule) return fail(400, 'Datos de reserva incompletos');
@@ -155,12 +156,18 @@ async function startPayment(deps, user, body) {
   const ref = await generateRef(db);
   let inserted;
   try {
-    inserted = await db.run(
-      `INSERT INTO bookings (booking_ref,user_id,boat_id,start_date,end_date,days,guests,total_price,additionals,additionals_price,special_requests,schedule,booking_meta,payment_status,payment_method)
-       VALUES ($1,$2,$3,$4,$4,$5,$6,$7,$8,$9,$10,$11,$12,'card_pending','card') RETURNING id`,
-      [ref, user.id, boat_id, start_date, 1, quote.guests, quote.total,
-       JSON.stringify(quote.additionals), quote.additionalsPrice, special_requests || null, schedule, quote.meta]
-    );
+    // Conteo + INSERT con candado por usuario: comparte candado con la reserva por transferencia (tope de 3 atómico)
+    inserted = await withUserLock(db, user.id, async (tx) => {
+      const waitingNow = await tx.queryOne(WAITING_SQL, [user.id]);
+      if (waitingNow.n >= MAX_WAITING) return null;
+      return tx.run(
+        `INSERT INTO bookings (booking_ref,user_id,boat_id,start_date,end_date,days,guests,total_price,additionals,additionals_price,special_requests,schedule,booking_meta,payment_status,payment_method)
+         VALUES ($1,$2,$3,$4,$4,$5,$6,$7,$8,$9,$10,$11,$12,'card_pending','card') RETURNING id`,
+        [ref, user.id, boat_id, start_date, 1, quote.guests, quote.total,
+         JSON.stringify(quote.additionals), quote.additionalsPrice, special_requests || null, schedule, quote.meta]
+      );
+    });
+    if (!inserted) return fail(429, WAITING_MSG);
   } catch (e) {
     if (e.code === '23505') {
       // Dos índices únicos parciales: el del turno y el de una retención activa por usuario

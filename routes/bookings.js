@@ -25,7 +25,8 @@ const { allValid } = require('../utils/filecheck');
 const { computeQuote } = require('../utils/booking-quote');
 const { generateRef } = require('../utils/booking-ref');
 const { isRealDate } = require('../utils/dates');
-const { SLOT_HOLDING_PAYMENT_STATUSES, expireCardHolds } = require('../utils/card-holds');
+const { withUserLock } = require('../utils/user-lock');
+const { SLOT_HOLDING_PAYMENT_STATUSES, expireCardHolds, WAITING_SQL, MAX_WAITING, WAITING_MSG } = require('../utils/card-holds');
 const { validSchedulesFor } = require('../utils/booking-quote');
 const resched = require('../utils/reschedule');
 
@@ -43,9 +44,9 @@ router.post('/', authRequired, uploadReceipt, async (req, res) => {
       return res.status(403).json({ error: 'Confirma tu correo para poder reservar. Te enviamos un enlace al registrarte; puedes pedir otro desde tu panel.', code: 'email_unverified' });
     }
     // Tope de reservas esperando verificación: evita bloquear turnos con comprobantes falsos
-    const waiting = await db.queryOne("SELECT COUNT(*)::int AS n FROM bookings WHERE user_id = $1 AND status = 'pending' AND payment_status IN ('submitted','card_pending')", [req.user.id]);
-    if (waiting.n >= 3) {
-      return res.status(429).json({ error: 'Ya tienes 3 reservas esperando verificación de pago. Espera a que las revisemos antes de crear otra.' });
+    const waiting = await db.queryOne(WAITING_SQL, [req.user.id]); // aviso rápido; el control definitivo es atómico, más abajo
+    if (waiting.n >= MAX_WAITING) {
+      return res.status(429).json({ error: WAITING_MSG });
     }
     // Llega como multipart (comprobante + datos): los valores vienen como texto
     let { boat_id, start_date, schedule, guests, package_hours, extra_hours, meal_addons, birthday_combo } = req.body;
@@ -72,42 +73,46 @@ router.post('/', authRequired, uploadReceipt, async (req, res) => {
     );
     if (conflict) return res.status(409).json({ error: 'Ese turno ya está reservado' });
 
-    const ref = await generateRef(db);
     const booking_meta = quote.meta;
+    const ext = path.extname(req.file.originalname).toLowerCase();
+    const receiptMime = MIME[ext] || 'application/octet-stream';
+    const requester = await db.queryOne('SELECT name FROM users WHERE id = $1', [req.user.id]);
 
-    let result;
+    // Tope de 3 + INSERT de la reserva y del comprobante en UNA transacción con candado por usuario:
+    // 20 peticiones en paralelo ya no pasan todas el conteo antes de que alguna inserte. Si algo falla, todo se revierte.
+    let created;
     try {
-      result = await db.run(
-        `INSERT INTO bookings (booking_ref,user_id,boat_id,start_date,end_date,days,guests,total_price,additionals,additionals_price,special_requests,schedule,booking_meta,payment_status)
-         VALUES ($1,$2,$3,$4,$4,$5,$6,$7,$8,$9,$10,$11,$12,'submitted') RETURNING id`,
-        [ref, req.user.id, boat_id, start_date, 1, guestsNum, total,
-         JSON.stringify(selectedAdditionals), additionals_price, special_requests||null, schedule, booking_meta]
-      );
+      created = await withUserLock(db, req.user.id, async (tx) => {
+        const waitingNow = await tx.queryOne(WAITING_SQL, [req.user.id]);
+        if (waitingNow.n >= MAX_WAITING) return { limit: true };
+        const ref = await generateRef(tx);
+        const name = `receipt_${ref}${ext}`;
+        const result = await tx.run(
+          `INSERT INTO bookings (booking_ref,user_id,boat_id,start_date,end_date,days,guests,total_price,additionals,additionals_price,special_requests,schedule,booking_meta,payment_status)
+           VALUES ($1,$2,$3,$4,$4,$5,$6,$7,$8,$9,$10,$11,$12,'submitted') RETURNING id`,
+          [ref, req.user.id, boat_id, start_date, 1, guestsNum, total,
+           JSON.stringify(selectedAdditionals), additionals_price, special_requests||null, schedule, booking_meta]
+        );
+        await tx.run(
+          'INSERT INTO payments (booking_id,amount,account_holder,receipt_filename,receipt_data,receipt_mime) VALUES ($1,$2,$3,$4,$5,$6)',
+          [result.lastInsertRowid, total, requester?.name || null, name, req.file.buffer, receiptMime]
+        );
+        return { id: result.lastInsertRowid, name };
+      });
     } catch (e) {
       if (e.code === '23505') return res.status(409).json({ error: 'Ese turno ya está reservado' });
       throw e;
     }
-
-    const ext = path.extname(req.file.originalname).toLowerCase();
-    const receiptName = `receipt_${ref}${ext}`;
-    const receiptMime = MIME[ext] || 'application/octet-stream';
-    const requester = await db.queryOne('SELECT name FROM users WHERE id = $1', [req.user.id]);
-    try {
-      await db.run(
-        'INSERT INTO payments (booking_id,amount,account_holder,receipt_filename,receipt_data,receipt_mime) VALUES ($1,$2,$3,$4,$5,$6)',
-        [result.lastInsertRowid, total, requester?.name || null, receiptName, req.file.buffer, receiptMime]
-      );
-    } catch (e) {
-      await db.run('DELETE FROM bookings WHERE id = $1', [result.lastInsertRowid]); // no dejar una reserva sin comprobante
-      throw e;
-    }
+    if (created.limit) return res.status(429).json({ error: WAITING_MSG });
+    const result = { lastInsertRowid: created.id };
+    const finalReceiptName = created.name;
 
     const booking = await db.queryOne(
       `SELECT b.*, bt.name as boat_name, bt.location as boat_location FROM bookings b JOIN boats bt ON b.boat_id = bt.id WHERE b.id = $1`,
       [result.lastInsertRowid]
     );
     const user = await db.queryOne('SELECT name, email, phone FROM users WHERE id = $1', [req.user.id]);
-    email.sendPaymentSubmittedAdmin(booking, user, { filename: receiptName, content: req.file.buffer, contentType: receiptMime }, {}).catch(console.error);
+    email.sendPaymentSubmittedAdmin(booking, user, { filename: finalReceiptName, content: req.file.buffer, contentType: receiptMime }, {}).catch(console.error);
     res.json(booking);
   } catch (e) {
     console.error(e);

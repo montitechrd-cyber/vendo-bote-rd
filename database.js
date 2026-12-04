@@ -34,6 +34,37 @@ const db = {
   },
 };
 
+// Transacción con un cliente DEDICADO del pool y un candado de aviso por usuario (pg_advisory_xact_lock).
+// Sirve para que "contar y luego insertar" sea atómico por usuario (tope de reservas pendientes): dos peticiones
+// del mismo usuario se serializan y la segunda ya ve la inserción de la primera. El candado se suelta solo al
+// terminar la transacción. fn recibe { query, queryOne, run } con la misma forma que db y solo debe usar ese objeto
+// (no db/pool: el candado vive en este cliente). Si fn lanza, se hace ROLLBACK y se propaga el error.
+const USER_LOCK_NS = 7101;
+async function withUserLock(userId, fn) {
+  const client = await pool.connect();
+  const tx = {
+    async query(sql, params = []) { return (await client.query(sql, params)).rows; },
+    async queryOne(sql, params = []) { return (await client.query(sql, params)).rows[0]; },
+    async run(sql, params = []) {
+      const r = await client.query(sql, params);
+      return { lastInsertRowid: r.rows[0]?.id ?? null, rowCount: r.rowCount };
+    },
+  };
+  try {
+    await client.query('BEGIN');
+    await client.query('SELECT pg_advisory_xact_lock($1, $2)', [USER_LOCK_NS, Number(userId)]);
+    const out = await fn(tx);
+    await client.query('COMMIT');
+    return out;
+  } catch (e) {
+    try { await client.query('ROLLBACK'); } catch {}
+    throw e;
+  } finally {
+    client.release();
+  }
+}
+db.withUserLock = withUserLock;
+
 async function createTables() {
   // Primero las tablas base (en una base vacía los ALTER de abajo necesitan que ya existan)
   await pool.query(`
