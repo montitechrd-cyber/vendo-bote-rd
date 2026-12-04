@@ -43,10 +43,14 @@ async function resolveActionUrl(env, opts = {}) {
   if (env.AZUL_ENV !== 'prod') return azul.AZUL_URLS.test;
   const now = Date.now();
   if (opts.fresh || !probeCache || now - probeCache.at > 60 * 1000) {
+    // El sitio principal es el oficial (manual 2026). La alterna solo se usa si el principal no responde Y la
+    // alterna sí responde: si ninguna responde se sigue con la principal, nunca con una dirección que no se verificó.
     const probe = opts.probe || defaultProbe;
-    probeCache = { ok: await probe(azul.AZUL_URLS.prod), at: now };
+    let url = azul.AZUL_URLS.prod;
+    if (!(await probe(azul.AZUL_URLS.prod)) && (await probe(azul.AZUL_URLS.prodAlt))) url = azul.AZUL_URLS.prodAlt;
+    probeCache = { url, at: now };
   }
-  return probeCache.ok ? azul.AZUL_URLS.prod : azul.AZUL_URLS.prodAlt;
+  return probeCache.url;
 }
 
 const DEFAULT_ITBIS_RATE = 0.18;
@@ -74,11 +78,15 @@ function testEmails(env) {
 // ¿Es un cobro contra el ambiente de pruebas (sin dinero real)?
 const isTestMode = (env) => env.AZUL_ENV !== 'prod';
 
+// AZUL_TEST_EMAILS restringe la tarjeta a esos correos: es obligatoria con credenciales de pruebas en el sitio
+// publicado y sirve también para un lanzamiento gradual en producción (déjala puesta hasta verificar el primer
+// cobro real y bórrala para abrir la tarjeta a todos los clientes).
 function cardEnabled(env, user) {
   if (!env.AZUL_MERCHANT_ID || !env.AZUL_AUTH_KEY) return false;
-  if (env.NODE_ENV === 'production' && isTestMode(env) && env.AZUL_ALLOW_TEST_IN_PROD !== '1') {
-    return !!(user && user.email && testEmails(env).includes(String(user.email).toLowerCase()));
-  }
+  const listed = testEmails(env);
+  const inList = !!(user && user.email && listed.includes(String(user.email).toLowerCase()));
+  if (env.NODE_ENV === 'production' && isTestMode(env) && env.AZUL_ALLOW_TEST_IN_PROD !== '1') return inList;
+  if (listed.length) return inList;
   return true;
 }
 

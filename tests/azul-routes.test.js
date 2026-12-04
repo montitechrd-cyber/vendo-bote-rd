@@ -243,7 +243,19 @@ test('resolveActionUrl: test, producción y AZUL_PAYMENT_URL solo fuera de produ
   assert.equal(await resolveActionUrl({ AZUL_ENV: 'test', NODE_ENV: 'production', AZUL_PAYMENT_URL: sim }), azul.AZUL_URLS.test);
   const probe = async () => true;
   assert.equal(await resolveActionUrl({ AZUL_ENV: 'prod', NODE_ENV: 'production', AZUL_PAYMENT_URL: sim }, { probe, fresh: true }), azul.AZUL_URLS.prod);
-  assert.equal(await resolveActionUrl({ AZUL_ENV: 'prod', NODE_ENV: 'production' }, { probe: async () => false, fresh: true }), azul.AZUL_URLS.prodAlt);
+  const prod = { AZUL_ENV: 'prod', NODE_ENV: 'production' };
+  // principal responde → principal; principal caída y alterna viva → alterna; ninguna responde → principal
+  assert.equal(await resolveActionUrl(prod, { probe: async () => true, fresh: true }), azul.AZUL_URLS.prod);
+  assert.equal(await resolveActionUrl(prod, { probe: async (u) => u === azul.AZUL_URLS.prodAlt, fresh: true }), azul.AZUL_URLS.prodAlt);
+  assert.equal(await resolveActionUrl(prod, { probe: async () => false, fresh: true }), azul.AZUL_URLS.prod);
+});
+
+test('lanzamiento gradual: en producción con AZUL_TEST_EMAILS solo esos correos ven la tarjeta', () => {
+  const env = { AZUL_MERCHANT_ID: '1', AZUL_AUTH_KEY: 'k', NODE_ENV: 'production', AZUL_ENV: 'prod', AZUL_TEST_EMAILS: 'Yo@x.com' };
+  assert.equal(cardEnabled(env, { email: 'yo@x.com' }), true);
+  assert.equal(cardEnabled(env, { email: 'cliente@x.com' }), false);
+  assert.equal(cardEnabled(env), false);
+  assert.equal(cardEnabled({ ...env, AZUL_TEST_EMAILS: '' }, { email: 'cliente@x.com' }), true); // lista vacía: abierta a todos
 });
 
 // ---- startPayment ----
