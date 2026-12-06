@@ -29,18 +29,35 @@
 
   // Usuario con sesión (cookie propia). Se consulta una vez por página y se cachea la promesa.
   // Devuelve el usuario (id, name, email, role, profile_completed...) o null si no hay sesión.
+  //
+  // La cookie de sesión es HttpOnly (JS no puede leerla), así que se guarda una pista en localStorage
+  // ('vbr_sess'): '1' = hubo inicio de sesión, '0' = ya se comprobó que no hay sesión. Con '0' no se
+  // llama a /api/auth/me (evita el 401 en la consola de cada visita anónima). Sin pista (primera visita
+  // o sesión anterior a este cambio) se consulta una vez y se guarda el resultado. auth.js escribe '1'
+  // al iniciar sesión (cualquier vía: correo, Google, 2FA, restablecer contraseña).
+  const SESS_KEY = 'vbr_sess';
+  const getSessHint = () => { try { return localStorage.getItem(SESS_KEY); } catch (e) { return null; } };
+  const setSessHint = (v) => { try { localStorage.setItem(SESS_KEY, v); } catch (e) { /* almacenamiento bloqueado */ } };
   let _userPromise = null;
   function getUser(force) {
     if (!_userPromise || force) {
       _userPromise = fetch(API + '/auth/me', { credentials: 'same-origin' })
-        .then(r => (r.ok ? r.json() : null))
+        .then(r => { setSessHint(r.ok ? '1' : '0'); return r.ok ? r.json() : null; })
         .catch(() => null);
     }
     return _userPromise;
   }
+  // Consulta "pasiva" (solo para pintar el menú): con la pista '0' no llama al servidor. Las páginas que
+  // exigen sesión (panel, admin, reservar) usan VBR_getUser, que SIEMPRE pregunta al servidor.
+  function peekUser() {
+    if (_userPromise) return _userPromise;
+    if (getSessHint() === '0') return Promise.resolve(null);
+    return getUser();
+  }
   window.VBR_getUser = getUser;
   window.VBR_logout = async function () {
     try { await fetch(API + '/auth/logout', { method: 'POST', credentials: 'same-origin' }); } catch {}
+    setSessHint('0');
     location.href = '/';
   };
 
@@ -153,7 +170,7 @@
     const loginBtn = $('#nav-login-btn');
     const registerBtn = $('#nav-register-btn');
     const mobileLoginBtn = $('#nav-mobile-login-btn');
-    getUser().then(u => {
+    peekUser().then(u => {
       if (!u) return;
       const name = (u.name || '').split(' ')[0] || (u.email || '').split('@')[0] || 'Usuario';
       const role = u.role || 'user';
@@ -181,7 +198,11 @@
       menu.hidden = !open; btn.setAttribute('aria-expanded', String(open)); btn.classList.toggle('is-open', open);
     });
     document.addEventListener('click', (e) => { if (!menu.hidden && !menu.contains(e.target)) close(); });
-    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
+    document.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape' || menu.hidden) return;
+      close();
+      btn.focus();
+    });
     $$('a', menu).forEach(a => a.addEventListener('click', close));
   }
 
@@ -322,11 +343,34 @@
       img.src = dataUrl;
       setCachedCardPoster(src, dataUrl);
     } catch (e) { /* se deja el fondo por defecto */ }
-    vid.src = '';
+    vid.removeAttribute('src'); vid.load();
   }
+  // Cola secuencial: el cuadro del video solo se captura cuando su portada entra en vista (con un
+  // margen), así no se pide ni se cancela ningún video que el visitante nunca llega a ver.
+  const posterQueue = [];
+  let posterBusy = false;
+  async function drainPosters() {
+    if (posterBusy) return;
+    posterBusy = true;
+    while (posterQueue.length) await captureCardPoster(posterQueue.shift());
+    posterBusy = false;
+  }
+  const posterIO = typeof IntersectionObserver === 'function'
+    ? new IntersectionObserver(entries => {
+        entries.forEach(e => {
+          if (!e.isIntersecting) return;
+          posterIO.unobserve(e.target);
+          posterQueue.push(e.target);
+        });
+        drainPosters();
+      }, { rootMargin: '200px 0px' })
+    : null;
   function generateCardVideoPosters(container) {
-    const wraps = [...(container || document).querySelectorAll('.card-video-wrap')];
-    (async () => { for (const w of wraps) await captureCardPoster(w); })();
+    [...(container || document).querySelectorAll('.card-video-wrap:not([data-poster-seen])')].forEach(w => {
+      w.dataset.posterSeen = '1';
+      if (posterIO) posterIO.observe(w); else posterQueue.push(w);
+    });
+    if (!posterIO) drainPosters();
   }
   window.VBR.generateCardVideoPosters = generateCardVideoPosters;
 
@@ -373,7 +417,23 @@
     const count = card.querySelector('.card-count');
     if (count) count.textContent = (i + 1) + ' / ' + n;
     card.querySelectorAll('video').forEach(v => v.pause());
+    loadCardSlide(card, i); loadCardSlide(card, i + 1);
+    generateCardVideoPosters(card);
   }
+  // Las fotos extra del carrusel llevan data-src: solo se descargan cuando la tarjeta se usa (flecha,
+  // deslizar, pasar el ratón o enfocar) y se precarga la siguiente. La portada carga de inmediato.
+  function loadCardSlide(card, i) {
+    const slides = card.querySelectorAll('.card-slide');
+    if (!slides.length) return;
+    const img = slides[((i % slides.length) + slides.length) % slides.length].querySelector('img[data-src]');
+    if (!img) return;
+    img.src = img.dataset.src;
+    img.removeAttribute('data-src');
+  }
+  ['pointerover', 'touchstart', 'focusin'].forEach(ev => document.addEventListener(ev, e => {
+    const card = e.target.closest && e.target.closest('.card');
+    if (card && card.querySelector('img[data-src]')) loadCardSlide(card, 1);
+  }, { passive: true }));
   let cardSwipeAt = 0;
   document.addEventListener('click', e => {
     const arrow = e.target.closest && e.target.closest('.card-arrow');
@@ -400,6 +460,7 @@
   }, { passive: true });
 
   /* ── Boat card builder ── */
+  const BLANK_PX = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
   function buildBoatCard(boat) {
     const imgs = Array.isArray(boat.images) ? boat.images : JSON.parse(boat.images || '[]');
     const src = imgs[0] || 'https://images.unsplash.com/photo-1544551763-46a013bb70d5?w=800&q=70';
@@ -410,7 +471,7 @@
     const dayBased = !!(boat.pricing_scheme && boat.pricing_scheme.type === 'day_based');
     // Carrusel: la portada (foto o video) + el resto de las fotos de la galería.
     const extraPhotos = imgs.slice(1).filter(p => !/\.(mp4|webm|mov)$/i.test(p));
-    const slides = [media, ...extraPhotos.map(p => `<img src="${esc(p)}" alt="${esc(boat.name)}" loading="lazy" draggable="false" />`)];
+    const slides = [media, ...extraPhotos.map(p => `<img src="${BLANK_PX}" data-src="${esc(p)}" alt="${esc(boat.name)}" loading="lazy" draggable="false" />`)];
     const carousel = slides.length > 1
       ? `<div class="card-track" data-i="0">${slides.map(s => `<div class="card-slide">${s}</div>`).join('')}</div>
           <button type="button" class="card-arrow card-arrow-prev" aria-label="Foto anterior">‹</button>
@@ -517,11 +578,79 @@
     }
   }
 
+  /* ── Accesibilidad de ventanas modales (reserva, galería, panel, reprogramación) ──
+     Al abrirse (clase is-open): role=dialog + aria-modal con nombre, el foco entra en la ventana y
+     queda atrapado con Tab / Mayús+Tab, Esc la cierra y, al cerrarse, el foco vuelve al botón que
+     la abrió. Funciona con cualquier .modal-overlay / .lightbox-overlay, también las creadas luego. */
+  function initModalA11y() {
+    const SEL = '.modal-overlay, .lightbox-overlay';
+    const FOCUSABLE = 'a[href],button:not([disabled]),input:not([disabled]):not([type=hidden]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])';
+    let uid = 0, active = null, opener = null;
+    const visible = el => el.getClientRects().length > 0 && !el.closest('[hidden]') && getComputedStyle(el).visibility !== 'hidden';
+    const focusables = root => $$(FOCUSABLE, root).filter(visible);
+
+    function label(o) {
+      if (!o.getAttribute('role')) o.setAttribute('role', 'dialog');
+      if (!o.getAttribute('aria-modal')) o.setAttribute('aria-modal', 'true');
+      if (o.getAttribute('aria-label') || o.getAttribute('aria-labelledby')) return;
+      const title = $('.modal-title, h2, h3', o);
+      if (title) { if (!title.id) title.id = 'dlg-title-' + (++uid); o.setAttribute('aria-labelledby', title.id); }
+      else o.setAttribute('aria-label', o.classList.contains('lightbox-overlay') ? 'Galería de fotos' : 'Ventana de diálogo');
+    }
+    function onOpen(o) {
+      label(o);
+      active = o;
+      if (!o.contains(document.activeElement)) opener = document.activeElement && document.activeElement !== document.body ? document.activeElement : opener;
+      const panel = $('.modal', o);
+      if (panel) panel.setAttribute('tabindex', '-1');
+      const target = panel || $('.lightbox-close', o) || focusables(o)[0];
+      if (target) target.focus({ preventScroll: true });
+    }
+    function onClose(o) {
+      if (active !== o) return;
+      active = null;
+      if (opener && document.contains(opener)) opener.focus({ preventScroll: true });
+      opener = null;
+    }
+    function watch(o) {
+      if (o._a11y) return;
+      o._a11y = true;
+      label(o);
+      let was = o.classList.contains('is-open');
+      new MutationObserver(() => {
+        const now = o.classList.contains('is-open');
+        if (now === was) return;
+        was = now;
+        if (now) onOpen(o); else onClose(o);
+      }).observe(o, { attributes: true, attributeFilter: ['class'] });
+      if (was) onOpen(o);
+    }
+    $$(SEL).forEach(watch);
+    new MutationObserver(() => $$(SEL).forEach(watch)).observe(document.body, { childList: true });
+
+    document.addEventListener('keydown', e => {
+      if (!active || !active.classList.contains('is-open')) return;
+      if (e.key === 'Escape' && active.classList.contains('modal-overlay')) {
+        const closeBtn = $('.modal-close, [data-close], [data-action="close"]', active);
+        if (closeBtn) { e.preventDefault(); closeBtn.click(); }
+        return;
+      }
+      if (e.key !== 'Tab') return;
+      const list = focusables(active);
+      const panel = $('.modal', active);
+      if (!list.length) { e.preventDefault(); if (panel) panel.focus(); return; }
+      const first = list[0], last = list[list.length - 1], cur = document.activeElement;
+      if (e.shiftKey && (cur === first || cur === panel || !active.contains(cur))) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && (cur === last || !active.contains(cur))) { e.preventDefault(); first.focus(); }
+    });
+  }
+
   /* ── Init ── */
   document.addEventListener('DOMContentLoaded', () => {
     safe(initSplash, 'splash');
     safe(initNav, 'nav');
     safe(initHamburger, 'hamburger');
+    safe(initModalA11y, 'modalA11y');
     safe(initScrollProgress, 'scrollProgress');
     safe(initReveals, 'reveals');
     safe(initCountUp, 'countUp');

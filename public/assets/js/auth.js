@@ -39,6 +39,8 @@
   async function afterSignIn() {
     let me = null;
     try { const r = await fetch('/api/auth/me', { credentials: 'same-origin' }); me = r.ok ? await r.json() : null; } catch {}
+    // Pista para main.js: hay sesión, así que a partir de ahora sí debe consultar /api/auth/me (ver getUser)
+    try { localStorage.setItem('vbr_sess', me ? '1' : '0'); } catch {}
     // El administrador no pasa por el onboarding de cliente.
     if (me && me.role !== 'admin' && !me.profile_completed) {
       sessionStorage.setItem('vbr_redirect', redirect);
@@ -158,11 +160,16 @@
 
   // Si ya hay sesión, no mostrar el formulario
   // Enlace de confirmación de correo: confirma y, si ya hay sesión, sigue al panel tras mostrar el aviso.
-  const checkSession = () => fetch('/api/auth/me', { credentials: 'same-origin' }).then(r => (r.ok ? afterSignIn() : null)).catch(() => {});
+  // force=false: con la pista 'vbr_sess'='0' (ya se comprobó que no hay sesión) no se consulta y se evita el 401 de visitantes anónimos.
+  const noSessionHint = () => { try { return localStorage.getItem('vbr_sess') === '0'; } catch { return false; } };
+  const checkSession = (force) => {
+    if (force !== true && noSessionHint()) return Promise.resolve();
+    return fetch('/api/auth/me', { credentials: 'same-origin' }).then(r => { try { localStorage.setItem('vbr_sess', r.ok ? '1' : '0'); } catch {} return r.ok ? afterSignIn() : null; }).catch(() => {});
+  };
   if (verifyToken) {
     post('verify-email', { token: verifyToken }).then(d => {
       show(d.error ? 'error' : 'ok', d.error || '¡Correo confirmado! Ya puedes reservar.');
-      setTimeout(checkSession, d.error ? 4000 : 2500);
+      setTimeout(() => checkSession(true), d.error ? 4000 : 2500);
     });
   } else if (!resetToken) {
     checkSession();

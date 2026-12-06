@@ -172,12 +172,31 @@
       img.src = dataUrl;
       setCachedPoster(src, dataUrl);
     } catch (e) { /* se deja el fondo por defecto */ }
-    vid.src = '';
+    vid.removeAttribute('src'); vid.load();
+  }
+
+  // El cuadro del video solo se captura cuando su tarjeta entra en vista (cola secuencial): no se
+  // pide ni se cancela ningún video que el visitante no llega a ver.
+  const posterQueue = [];
+  let posterBusy = false;
+  async function drainPosters() {
+    if (posterBusy) return;
+    posterBusy = true;
+    while (posterQueue.length) await capturePoster(posterQueue.shift());
+    posterBusy = false;
   }
 
   function generateVideoPosters() {
     const wraps = [...document.querySelectorAll('.sale-card-video-wrap')];
-    (async () => { for (const w of wraps) await capturePoster(w); })();
+    if (typeof IntersectionObserver === 'function') {
+      const io = new IntersectionObserver(entries => {
+        entries.forEach(e => { if (e.isIntersecting) { io.unobserve(e.target); posterQueue.push(e.target); } });
+        drainPosters();
+      }, { rootMargin: '200px 0px' });
+      wraps.forEach(w => io.observe(w));
+    } else {
+      wraps.forEach(w => posterQueue.push(w)); drainPosters();
+    }
 
     // Preview del video al hacer clic en la portada (ver el listener de abajo).
     document.querySelectorAll('.sale-card-video-wrap').forEach(wrap => {
