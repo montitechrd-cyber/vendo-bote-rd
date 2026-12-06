@@ -399,13 +399,115 @@ init().then(() => {
     if (x.headers.get('retry-after') !== null) limited = x; // el limitador responde con Retry-After
   }
   check('Rutas de retorno superado el límite (300) → 302 a /pago-resultado.html?estado=revision (no JSON 429)', [302, '/pago-resultado.html?estado=revision'], [limited && limited.status, limited && limited.headers.get('location')]);
+
+  // --- 15. Auditorías: fechas inexistentes, tope atómico de 3, comprobante en pantalla y subida con multer 2
+  // PNG válido de 1x1 (los comprobantes se comprueban por sus bytes)
+  const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
+  const transfer = async (u, date, extra = {}, withFile = true) => {
+    const fd = new FormData();
+    for (const [k, v] of Object.entries({ boat_id: String(boat.id), start_date: date, schedule, guests: '2', ...extra })) fd.append(k, v);
+    if (withFile) fd.append('receipt', new Blob([PNG], { type: 'image/png' }), 'comprobante.png');
+    const x = await fetch(BASE + '/api/bookings', { method: 'POST', headers: u ? { Cookie: u.cookie } : {}, body: fd });
+    let json = null; try { json = await x.json(); } catch {}
+    return { status: x.status, json };
+  };
+
+  const uDate = await mkUser('fecha');
+  r = await start(uDate, body('2027-02-30'));
+  check('Tarjeta con fecha inexistente (2027-02-30) → 400', 400, r.status);
+  r = await start(uDate, body('2027-04-31'));
+  check('Tarjeta con 2027-04-31 → 400', 400, r.status);
+  r = await transfer(uDate, '2027-02-30');
+  check('Transferencia con fecha inexistente (2027-02-30) → 400', 400, r.status);
+  r = await transfer(uDate, '2027-13-01');
+  check('Transferencia con mes 13 → 400', 400, r.status);
+  const fechaRows = (await q('SELECT COUNT(*)::int AS n FROM bookings WHERE user_id=$1', [uDate.id]))[0].n;
+  check('Las fechas inexistentes no crean reservas', 0, fechaRows);
+  r = await api('GET', `/api/boats/${boat.id}/availability?year=2027&month=2`);
+  check('Calendario con mes sin datos → 200 y lista', [200, true], [r.status, Array.isArray(r.json)]);
+  r = await api('GET', `/api/boats/${boat.id}/availability?year=abc&month=99`);
+  check('Calendario con año/mes inválidos → 200 (se ignora el filtro, sin 500)', 200, r.status);
+
+  const uBurst = await mkUser('rafaga');
+  const burstDates = Array.from({ length: 20 }, () => nextDate());
+  const burst = await Promise.all(burstDates.map((dt) => transfer(uBurst, dt)));
+  const okN = burst.filter((x) => x.status === 200).length, limN = burst.filter((x) => x.status === 429).length;
+  const waitingN = (await q("SELECT COUNT(*)::int AS n FROM bookings WHERE user_id=$1 AND status='pending' AND payment_status IN ('submitted','card_pending')", [uBurst.id]))[0].n;
+  const orphanPay = (await q('SELECT COUNT(*)::int AS n FROM bookings b WHERE b.user_id=$1 AND NOT EXISTS (SELECT 1 FROM payments p WHERE p.booking_id=b.id)', [uBurst.id]))[0].n;
+  check('20 reservas por transferencia en paralelo del mismo usuario → máximo 3 en BD', [3, 3, 17], [waitingN, okN, limN], waitingN <= 3 && okN === waitingN && okN + limN === 20);
+  check('Cada reserva creada tiene su comprobante (transacción completa)', 0, orphanPay);
+  r = await start(uBurst, body(nextDate()));
+  check('Con 3 pendientes por transferencia, la tarjeta también se rechaza (429)', 429, r.status);
+
+  const uUp = await mkUser('subida');
+  r = await transfer(uUp, nextDate());
+  check('Subida de comprobante con multer 2 → 200 con reserva submitted', [200, 'submitted'], [r.status, r.json && r.json.payment_status]);
+  const rec = await fetch(`${BASE}/api/bookings/${r.json.id}/receipt`, { headers: { Cookie: uUp.cookie } });
+  const recBuf = Buffer.from(await rec.arrayBuffer());
+  check('El comprobante guardado se descarga igual que el subido', [200, 'image/png', true], [rec.status, rec.headers.get('content-type'), recBuf.equals(PNG)]);
+  r = await transfer(uUp, nextDate(), {}, false);
+  check('Sin archivo adjunto → 400', 400, r.status);
+  const bad = new FormData();
+  for (const [k, v] of Object.entries({ boat_id: String(boat.id), start_date: nextDate(), schedule })) bad.append(k, v);
+  bad.append('receipt', new Blob([Buffer.from('no soy una imagen')], { type: 'image/png' }), 'x.png');
+  const badR = await fetch(BASE + '/api/bookings', { method: 'POST', headers: { Cookie: uUp.cookie }, body: bad });
+  check('Archivo con extensión de imagen pero bytes falsos → 400', 400, badR.status);
+  const many = new FormData();
+  for (let i = 0; i < 60; i++) many.append('campo' + i, 'x');
+  const manyR = await fetch(BASE + '/api/auth/register', { method: 'POST', body: many });
+  check('Registro con 60 campos (supera el tope de multer) → 400, el servidor sigue vivo', [400, 200], [manyR.status, (await api('GET', '/api/payments/azul/config')).status]);
+
+  // Comprobante en pantalla: refOk es el pago aprobado de la sección 3 (dueño uOk)
+  r = await api('GET', `/api/payments/azul/receipt/${refOk}`);
+  check('Comprobante sin sesión → 401', 401, r.status);
+  r = await api('GET', `/api/payments/azul/receipt/${refOk}`, { cookie: uOther.cookie });
+  check('Comprobante de otra persona (no admin) → 403', 403, r.status);
+  r = await api('GET', '/api/payments/azul/receipt/VB-1;DROP', { cookie: uOk.cookie });
+  check('Referencia con formato inválido → 404', 404, r.status);
+  r = await api('GET', '/api/payments/azul/receipt/VB-999999999', { cookie: uOk.cookie });
+  check('Referencia inexistente → 404', 404, r.status);
+  r = await api('GET', `/api/payments/azul/receipt/${refOk}`, { cookie: uOk.cookie });
+  const rj = r.json || {};
+  const cpOk = (await q('SELECT amount_dop_cents, itbis_dop_cents, authorization_code, rrn, order_number FROM card_payments WHERE booking_id=(SELECT id FROM bookings WHERE booking_ref=$1)', [refOk]))[0];
+  check('Comprobante propio aprobado → 200 con montos, autorización, RRN y orden', [200, Number(cpOk.amount_dop_cents) / 100, Number(cpOk.itbis_dop_cents) / 100, cpOk.order_number, null],
+    [r.status, rj.total_dop, rj.itbis_dop, rj.order_number, rj.dcc], r.status === 200 && rj.total_dop === Number(cpOk.amount_dop_cents) / 100 && rj.itbis_dop === Number(cpOk.itbis_dop_cents) / 100 && rj.base_dop === (Number(cpOk.amount_dop_cents) - Number(cpOk.itbis_dop_cents)) / 100 && rj.order_number === cpOk.order_number && rj.dcc === null && rj.usd_total > 0 && rj.usd_dop_rate === 58.5);
+  check('El comprobante no trae datos de tarjeta ni ids internos', false, /card|pan|cvv|expir|user_id|"id"/i.test(Object.keys(rj).join(' ')));
+  check('El comprobante lleva Cache-Control no-store', true, /no-store/.test(r.headers.get('cache-control') || ''));
+  await q("UPDATE card_payments SET dcc_currency='USD', dcc_amount='20000', dcc_rate='185', dcc_markup='500' WHERE booking_id=(SELECT id FROM bookings WHERE booking_ref=$1)", [refOk]);
+  r = await api('GET', `/api/payments/azul/receipt/${refOk}`, { cookie: uOk.cookie });
+  check('Con DCC → comprobante incluye moneda, monto, tasa y margen', { currency: 'USD', amount: 200, rate: 0.0185, markup_percent: 5 }, r.json && r.json.dcc);
+  const uPend = await mkUser('pendiente');
+  r = await start(uPend, body(nextDate()));
+  const refPend = await refOf(r.json.fields.OrderNumber);
+  r = await api('GET', `/api/payments/azul/receipt/${refPend}`, { cookie: uPend.cookie });
+  check('Pago aún no aprobado → 404 (no hay comprobante)', 404, r.status);
+  const uAdm = await mkUser('admin', true, 'admin');
+  r = await api('GET', `/api/payments/azul/receipt/${refOk}`, { cookie: uAdm.cookie });
+  check('Admin con 2FA puede ver el comprobante de un cliente → 200', 200, r.status);
+
+  // Seguridad de /api: JSON malformado no filtra la contraseña a los logs; POST cross-site se rechaza; .txt internos no se sirven
+  const logPos = serverLog.length;
+  const jr = await fetch(BASE + '/api/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{"email":"a@b.c","password":"ClaveSecreta-e2e-987"' });
+  await sleep(300);
+  check('JSON malformado → 400 y la contraseña no aparece en los logs', [400, false], [jr.status, serverLog.slice(logPos).includes('ClaveSecreta-e2e-987')]);
+  const xs = await fetch(BASE + '/api/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Sec-Fetch-Site': 'cross-site' }, body: '{}' });
+  check('POST cross-site a /api → 403', 403, xs.status);
+  const tx = await fetch(BASE + '/assets/img/RENTAS/PRINCESS%2050/DESCRIPCION.txt');
+  const tx2 = await fetch(BASE + '/assets%2Fimg%2FRENTAS%2FPRINCESS%2050%2FDESCRIPCION.txt');
+  check('Notas internas .txt bajo /assets → 404 (también con %2F)', [404, 404], [tx.status, tx2.status]);
+  const me = await api('GET', '/api/auth/me', { cookie: uOk.cookie });
+  check('/api/auth/me con Cache-Control no-store', true, /no-store/.test(me.headers.get('cache-control') || ''));
+  const ck = await fetch(BASE + '/api/auth/me', { headers: { Cookie: `${uOk.cookie}; mala=%E0%A4%A` } });
+  check('Cookie mal codificada no causa 500', 200, ck.status);
 })()
   .catch((e) => { failed++; console.error('ERROR en la prueba:', e, '\n--- log servidor ---\n' + serverLog.slice(-1500)); })
   .finally(async () => {
     try {
       const ids = (await q(`SELECT id FROM users WHERE email LIKE 'e2e-azul-%@test.invalid'`)).map((x) => x.id);
       if (ids.length) {
+        await q('DELETE FROM audit_log WHERE user_id = ANY($1)', [ids]);
         await q('DELETE FROM card_payments WHERE booking_id IN (SELECT id FROM bookings WHERE user_id = ANY($1))', [ids]);
+        await q('DELETE FROM payments WHERE booking_id IN (SELECT id FROM bookings WHERE user_id = ANY($1))', [ids]);
         await q('DELETE FROM bookings WHERE user_id = ANY($1)', [ids]);
         await q('DELETE FROM users WHERE id = ANY($1)', [ids]);
       }
