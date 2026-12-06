@@ -38,6 +38,11 @@
   }
 
   let mainIdx = 0;
+  // «Nombre de la embarcación — foto 3 de 15»
+  function photoAlt(i, n) {
+    const name = (boat && boat.name) || 'Embarcación';
+    return n > 1 ? name + ' — foto ' + (i + 1) + ' de ' + n : name;
+  }
   function paintMain() {
     const imgs = lightboxImgs;
     if (!imgs.length) return;
@@ -53,6 +58,9 @@
          </div>`
       : `<div class="gallery-main" data-action="open-lightbox" data-idx="${mainIdx}"><div class="gallery-media"><img src="${src}" alt="${boat.name}" loading="eager" /></div></div>`;
     gallery.innerHTML = mainHTML;
+    // Texto alternativo descriptivo (nombre de la embarcación + n.º de foto), asignado como texto, no como HTML
+    const mainImg = gallery.querySelector('img');
+    if (mainImg) mainImg.setAttribute('alt', photoAlt(mainIdx, imgs.length));
     document.querySelectorAll('.gallery-thumb-btn').forEach((t, i) => {
       t.classList.toggle('active', i === mainIdx);
       if (i === mainIdx && t.scrollIntoView) t.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' });
@@ -94,7 +102,11 @@
           ${isVid(src) ? '<video src="' + src + '" muted playsinline preload="metadata"></video><span class="gallery-thumb-play">▶</span>' : '<img src="' + src + '" alt="" loading="lazy" />'}
         </button>`).join('')
       : '';
-    document.querySelectorAll('.gallery-thumb-btn').forEach(b => b.addEventListener('click', () => { mainIdx = parseInt(b.dataset.i, 10); paintMain(); }));
+    document.querySelectorAll('.gallery-thumb-btn').forEach(b => {
+      const thumbImg = b.querySelector('img');
+      if (thumbImg) thumbImg.setAttribute('alt', photoAlt(parseInt(b.dataset.i, 10), imgs.length));
+      b.addEventListener('click', () => { mainIdx = parseInt(b.dataset.i, 10); paintMain(); });
+    });
     document.getElementById('gallery-prev').style.display = multi ? '' : 'none';
     document.getElementById('gallery-next').style.display = multi ? '' : 'none';
     document.getElementById('gallery-prev').onclick = () => shiftMain(-1);
@@ -693,6 +705,7 @@
       vid.src = src; vid.style.display = 'block'; vid.play();
     } else {
       img.src = src; img.style.display = 'block';
+      img.setAttribute('alt', photoAlt(lightboxIdx, lightboxImgs.length));
       if (vid) { vid.pause(); vid.style.display = 'none'; }
     }
     document.getElementById('lightbox-counter').textContent = (lightboxIdx + 1) + ' / ' + lightboxImgs.length;
