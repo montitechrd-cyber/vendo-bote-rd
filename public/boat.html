@@ -10,9 +10,10 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..900;1,9..144,300..900&family=Inter:wght@300;400;500;600;700&family=DM+Mono:wght@400;500&display=swap" />
-  <link rel="stylesheet" href="/assets/css/style.css?v=20261126a" />
+  <link rel="stylesheet" href="/assets/css/style.css?v=20261204a" />
 </head>
 <body>
+<a class="skip-link" href="#contenido">Saltar al contenido</a>
 
 <div class="scroll-progress" aria-hidden="true"><span data-scroll-progress></span></div>
 
@@ -53,7 +54,7 @@
   </div>
 </nav>
 
-<main id="contenido">
+<main id="contenido" tabindex="-1">
 <!-- Loading skeleton -->
 <div id="page-loading" class="page" style="padding:calc(var(--nav-h) + 2rem) 2rem;">
   <div style="max-width:1280px;margin:0 auto;">
@@ -292,9 +293,9 @@
   </section>
 
   <!-- Lightbox -->
-  <div class="lightbox-overlay" id="lightbox">
+  <div class="lightbox-overlay" id="lightbox" role="dialog" aria-modal="true" aria-label="Galería de fotos">
     <button class="lightbox-close" id="lightbox-close" aria-label="Cerrar">✕</button>
-    <img class="lightbox-img" id="lightbox-img" src="" alt="" />
+    <img class="lightbox-img" id="lightbox-img" alt="" />
     <button class="lightbox-nav lightbox-prev" id="lightbox-prev" aria-label="Foto anterior">‹</button>
     <button class="lightbox-nav lightbox-next" id="lightbox-next" aria-label="Foto siguiente">›</button>
     <div class="lightbox-counter" id="lightbox-counter"></div>
@@ -316,7 +317,7 @@
 </main>
 
 <!-- Booking Modal -->
-<div class="modal-overlay" id="booking-modal" role="dialog" aria-modal="true">
+<div class="modal-overlay" id="booking-modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
   <div class="modal" style="position:relative;max-width:540px;">
     <button class="modal-close" id="modal-close" aria-label="Cerrar">✕</button>
     <div class="modal-title" id="modal-title">Confirmar Reserva</div>
@@ -328,7 +329,7 @@
   <div class="footer-inner">
     <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:1rem;">
       <a href="/" aria-label="VENDO BOTE RD, inicio"><img src="/assets/img/logo.png" alt="Vendo Bote RD" class="footer-logo-img" style="height:64px;margin-bottom:0;" /></a>
-      <a href="/embarcaciones.html" class="footer-link" style="font-size:0.85rem;color:var(--cream-3);">← Volver al catálogo</a>
+      <a href="/embarcaciones.html" class="footer-link" style="font-size:0.85rem;">← Volver al catálogo</a>
     </div>
     <div class="footer-legal">
       <nav class="footer-legal-links" aria-label="Información legal">
@@ -368,7 +369,7 @@
 </footer>
 
 <div id="toast-container"></div>
-<script src="/assets/js/main.js?v=20261120v" defer></script>
-<script src="/assets/js/boat.js?v=20261126a" defer></script>
+<script src="/assets/js/main.js?v=20261204a" defer></script>
+<script src="/assets/js/boat.js?v=20261204a" defer></script>
 </body>
 </html>

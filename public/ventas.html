@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..900;1,9..144,300..900&family=Inter:wght@300;400;500;600;700&family=DM+Mono:wght@400;500&display=swap" />
-  <link rel="stylesheet" href="/assets/css/style.css?v=20261126a" />
+  <link rel="stylesheet" href="/assets/css/style.css?v=20261204a" />
   <style>
     /* ── Misma cuadrícula que el catálogo de renta (tarjetas 4:3) ── */
     #sale-grid { grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); }
@@ -36,14 +36,14 @@
     .card-wa-btn {
       display: flex; align-items: center; justify-content: center; gap: 0.5rem;
       width: 100%; margin-top: 1.1rem; padding: 0.8rem 1rem;
-      background: #25D366; color: #fff; border-radius: var(--r-sm);
+      background: #11793f; color: #fff; border-radius: var(--r-sm);
       font-family: var(--mono); font-size: 0.7rem; letter-spacing: 0.08em;
       text-decoration: none; text-transform: uppercase;
       transition: background 0.3s, transform 0.35s var(--ease-soft), box-shadow 0.3s;
     }
     .card-wa-btn:hover {
-      background: #1dbe5c; transform: translateY(-2px);
-      box-shadow: 0 10px 28px rgba(37,211,102,0.38);
+      background: #0d6633; transform: translateY(-2px);
+      box-shadow: 0 10px 28px rgba(17,121,63,0.38);
     }
     .card-wa-btn svg { flex-shrink: 0; }
 
@@ -97,6 +97,7 @@
   </style>
 </head>
 <body>
+<a class="skip-link" href="#contenido">Saltar al contenido</a>
 
 <div class="scroll-progress" aria-hidden="true"><span data-scroll-progress></span></div>
 
@@ -137,7 +138,7 @@
   </div>
 </nav>
 
-<main id="contenido">
+<main id="contenido" tabindex="-1">
 <div class="page">
   <!-- Page hero -->
   <div class="page-hero">
@@ -223,7 +224,7 @@
   <div class="footer-inner">
     <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:1rem;">
       <a href="/"><img src="/assets/img/logo.png" alt="Vendo Bote RD" class="footer-logo-img" /></a>
-      <span style="font-family:var(--mono);font-size:0.72rem;color:rgba(255,255,255,0.5);letter-spacing:0.1em;">© 2026 VENDO BOTE RD</span>
+      <span style="font-family:var(--mono);font-size:0.72rem;color:rgba(255,255,255,0.75);letter-spacing:0.1em;">© 2026 VENDO BOTE RD</span>
     </div>
     <div class="footer-legal">
       <nav class="footer-legal-links" aria-label="Información legal">
@@ -262,7 +263,7 @@
 </footer>
 
 <div id="toast-container"></div>
-<script src="/assets/js/main.js?v=20261120v" defer></script>
-<script src="/assets/js/ventas.js?v=20261120p" defer></script>
+<script src="/assets/js/main.js?v=20261204a" defer></script>
+<script src="/assets/js/ventas.js?v=20261204a" defer></script>
 </body>
 </html>

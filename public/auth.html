@@ -5,20 +5,21 @@
   <meta name="robots" content="noindex, nofollow" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Ingresar — VENDO BOTE RD</title>
+  <meta name="description" content="Ingresa o crea tu cuenta en VENDO BOTE RD para reservar embarcaciones y consultar tus reservas." />
   <link rel="icon" type="image/png" sizes="32x32" href="/assets/img/FAVICON.png?v=3" />
   <link rel="icon" type="image/png" sizes="96x96" href="/assets/img/FAVICON.png?v=3" />
   <link rel="apple-touch-icon" sizes="180x180" href="/assets/img/FAVICON.png?v=3" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..900;1,9..144,300..900&family=Inter:wght@300;400;500;600;700&family=DM+Mono:wght@400;500&display=swap" />
-  <link rel="stylesheet" href="/assets/css/style.css?v=20261126a" />
+  <link rel="stylesheet" href="/assets/css/style.css?v=20261204a" />
   <style>
     body { background: linear-gradient(135deg, #e8f4fd 0%, #f0f7ff 50%, #dceefb 100%); min-height: 100vh; overflow-x: hidden; }
     .auth-page { background: transparent; }
     .auth-tagline { color: var(--text-muted); }
     .auth-logo-img { filter: none; }
     .auth-card { background: #fff; border: 1px solid #d0e4f7; border-radius: 18px; box-shadow: 0 8px 40px rgba(26,58,92,0.13); padding: 2rem 1.75rem; margin-top: 1.25rem; }
-    .auth-card h1 { font-family: var(--serif); font-style: italic; font-size: 1.7rem; color: var(--navy); margin-bottom: 0.35rem; }
+    .auth-card .auth-view-title { font-family: var(--serif); font-style: italic; font-size: 1.7rem; color: var(--navy); margin-bottom: 0.35rem; }
     .auth-card .auth-sub { color: var(--text-muted); font-size: 0.9rem; margin-bottom: 1.4rem; line-height: 1.6; }
     .auth-field { margin-bottom: 1rem; }
     .auth-field label { display: block; font-size: 0.8rem; font-weight: 600; color: var(--navy); margin-bottom: 0.35rem; }
@@ -51,14 +52,16 @@
   </style>
 </head>
 <body>
+<a class="skip-link" href="#contenido">Saltar al contenido</a>
 
-<div class="auth-page">
+<main class="auth-page" id="contenido" tabindex="-1">
   <div style="width:100%;max-width:440px;">
     <a href="/" style="display:block;text-align:center;margin-bottom:0.5rem;">
       <img src="/assets/img/logo.png" alt="Vendo Bote RD" class="auth-logo-img" />
     </a>
     <p class="auth-tagline">La plataforma de embarcaciones en República Dominicana</p>
 
+    <h1 class="sr-only">Acceso a tu cuenta de VENDO BOTE RD</h1>
     <div class="auth-card">
       <div id="auth-msg" class="auth-msg hidden" role="alert"></div>
 
@@ -70,7 +73,7 @@
 
       <!-- Ingresar -->
       <form class="auth-view active" id="view-login" novalidate>
-        <h1>Ingresar</h1>
+        <h2 class="auth-view-title">Ingresar</h2>
         <p class="auth-sub">Accede a tus reservas y reserva tu próxima salida.</p>
         <div class="auth-field"><label for="login-email">Correo</label><input type="email" id="login-email" autocomplete="email" required /></div>
         <div class="auth-field">
@@ -86,7 +89,7 @@
 
       <!-- Segundo paso del acceso de administrador (2FA) -->
       <form class="auth-view" id="view-totp" novalidate>
-        <h1>Verificación en dos pasos</h1>
+        <h2 class="auth-view-title">Verificación en dos pasos</h2>
         <p class="auth-sub">Escribe el código de 6 dígitos de tu app de autenticación (Google Authenticator, Authy o 1Password). Si perdiste el teléfono, usa un código de recuperación.</p>
         <div class="auth-field"><label for="totp-code">Código</label><input type="text" id="totp-code" inputmode="text" autocomplete="one-time-code" maxlength="14" autocapitalize="characters" spellcheck="false" required /></div>
         <button type="submit" class="btn btn-primary auth-submit">Verificar</button>
@@ -95,7 +98,7 @@
 
       <!-- Crear cuenta -->
       <form class="auth-view" id="view-register" novalidate>
-        <h1>Crear cuenta</h1>
+        <h2 class="auth-view-title">Crear cuenta</h2>
         <p class="auth-sub">Completa tus datos para reservar. Los campos con * son obligatorios.</p>
         <div class="reg-photo">
           <div class="reg-photo-circle" id="reg-photo-circle" aria-hidden="true">+</div>
@@ -127,7 +130,7 @@
 
       <!-- Olvidé mi contraseña / crear contraseña (cuentas anteriores) -->
       <form class="auth-view" id="view-forgot" novalidate>
-        <h1>Crear o recuperar contraseña</h1>
+        <h2 class="auth-view-title">Crear o recuperar contraseña</h2>
         <p class="auth-sub">Escribe tu correo y te enviaremos un enlace para elegir tu contraseña. Si ya tenías cuenta con nosotros, empieza por aquí.</p>
         <div class="auth-field"><label for="forgot-email">Correo</label><input type="email" id="forgot-email" autocomplete="email" required /></div>
         <button type="submit" class="btn btn-primary auth-submit">Enviar enlace</button>
@@ -136,7 +139,7 @@
 
       <!-- Elegir contraseña (llega por el enlace del correo) -->
       <form class="auth-view" id="view-reset" novalidate>
-        <h1>Elige tu contraseña</h1>
+        <h2 class="auth-view-title">Elige tu contraseña</h2>
         <p class="auth-sub">Escribe una contraseña nueva de al menos 8 caracteres.</p>
         <div class="auth-field">
           <label for="reset-pass">Contraseña nueva</label>
@@ -150,7 +153,7 @@
       Al registrarte aceptas nuestros <a href="/terminos.html" style="text-decoration:underline;">términos y condiciones</a> y nuestra <a href="/privacidad.html" style="text-decoration:underline;">política de privacidad</a>.
     </p>
   </div>
-</div>
+</main>
 
 <footer class="footer footer-compact">
   <div class="footer-inner">
@@ -175,6 +178,6 @@
 </footer>
 
 <div id="toast-container"></div>
-<script src="/assets/js/auth.js?v=20261120p" defer></script>
+<script src="/assets/js/auth.js?v=20261204a" defer></script>
 </body>
 </html>

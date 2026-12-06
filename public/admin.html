@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..900;1,9..144,300..900&family=Inter:wght@300;400;500;600;700&family=DM+Mono:wght@400;500&display=swap" />
-  <link rel="stylesheet" href="/assets/css/style.css?v=20261126a" />
+  <link rel="stylesheet" href="/assets/css/style.css?v=20261204a" />
   <style>
     /* ── Admin Calendar Redesign ── */
     .cal-shell {
@@ -181,6 +181,7 @@
   </style>
 </head>
 <body>
+<a class="skip-link" href="#contenido">Saltar al contenido</a>
 
 <div class="admin-layout">
 
@@ -206,12 +207,13 @@
   </aside>
 
   <!-- Main -->
-  <main class="admin-main">
+  <main class="admin-main" id="contenido" tabindex="-1">
+    <h1 class="sr-only">Panel de administración de VENDO BOTE RD</h1>
 
     <!-- ── Dashboard ── -->
     <section id="sec-dashboard">
       <div class="admin-header">
-        <h1 class="admin-title">Dashboard</h1>
+        <h2 class="admin-title">Dashboard</h2>
         <p class="admin-subtitle">Resumen general de la plataforma</p>
       </div>
       <div class="admin-stats" id="admin-stats">
@@ -235,7 +237,7 @@
     <!-- ── Bookings ── -->
     <section id="sec-bookings" class="hidden">
       <div class="admin-header">
-        <h1 class="admin-title">Todas las Reservas</h1>
+        <h2 class="admin-title">Todas las Reservas</h2>
         <p class="admin-subtitle">Gestiona las reservas de la plataforma</p>
       </div>
       <div class="admin-filter-bar">
@@ -269,7 +271,7 @@
     <!-- ── Payments ── -->
     <section id="sec-payments" class="hidden">
       <div class="admin-header">
-        <h1 class="admin-title">Verificar Pagos</h1>
+        <h2 class="admin-title">Verificar Pagos</h2>
         <p class="admin-subtitle">Revisa y aprueba los comprobantes de pago enviados</p>
       </div>
       <div id="payments-pending-list" style="display:flex;flex-direction:column;gap:1rem;">
@@ -287,7 +289,7 @@
     <!-- ── Registro de actividad ── -->
     <section id="sec-audit" class="hidden">
       <div class="admin-header">
-        <h1 class="admin-title">Registro de actividad</h1>
+        <h2 class="admin-title">Registro de actividad</h2>
         <p class="admin-subtitle">Últimas 200 acciones del panel: quién, qué y desde qué IP. Nunca incluye contraseñas, códigos ni datos de tarjeta.</p>
       </div>
       <div style="overflow-x:auto;">
@@ -301,7 +303,7 @@
     <!-- ── Seguridad: 2FA ── -->
     <section id="sec-security" class="hidden">
       <div class="admin-header">
-        <h1 class="admin-title">Verificación en dos pasos (2FA)</h1>
+        <h2 class="admin-title">Verificación en dos pasos (2FA)</h2>
         <p class="admin-subtitle" id="tfa-sub">Protege el panel con un código de tu teléfono además de la contraseña.</p>
       </div>
       <div id="tfa-required" class="hidden" style="background:var(--sky-lighter);border:1.5px solid var(--sky-2);border-radius:14px;padding:1rem 1.25rem;margin-bottom:1.25rem;max-width:560px;">
@@ -347,7 +349,7 @@
     <section id="sec-boats" class="hidden">
       <div class="admin-header" style="display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:1rem;">
         <div>
-          <h1 class="admin-title">Embarcaciones</h1>
+          <h2 class="admin-title">Embarcaciones</h2>
           <p class="admin-subtitle">Gestiona el catálogo completo</p>
         </div>
         <button class="btn btn-primary" data-action="open-boat-modal">+ Agregar embarcación</button>
@@ -395,7 +397,7 @@
     <!-- ── Calendar ── -->
     <section id="sec-calendar" class="hidden">
       <div class="admin-header">
-        <h1 class="admin-title">Calendario de Reservas</h1>
+        <h2 class="admin-title">Calendario de Reservas</h2>
         <p class="admin-subtitle">Vista mensual de disponibilidad por embarcación</p>
       </div>
 
@@ -513,7 +515,7 @@
 </div>
 
 <div id="toast-container"></div>
-<script src="/assets/js/main.js?v=20261120v" defer></script>
+<script src="/assets/js/main.js?v=20261204a" defer></script>
 <script src="/assets/js/reschedule-ui.js?v=20261120w" defer></script>
 <script src="/assets/js/admin.js?v=20261120w" defer></script>
 </body>
