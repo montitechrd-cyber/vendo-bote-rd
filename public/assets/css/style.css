@@ -2184,7 +2184,7 @@ ul { list-style: none; }
 .hx-cal-foot{display:flex;justify-content:space-between;margin-top:8px;padding-top:8px;border-top:1px solid rgba(11,27,51,.08)}
 .hx-cal-foot button{font-size:.85rem;font-weight:700;color:#0a5bb8;padding:6px 10px;border-radius:10px}
 .hx-cal-foot button:hover{background:#eef6fd}
-.hx-actions{position:relative;z-index:1;margin-top:2.2vh;display:flex;gap:12px;flex-wrap:wrap;justify-content:center;animation:hxRise .9s .4s both}
+.hx-actions{position:relative;z-index:1;margin-top:2.2vh;display:flex;gap:12px;flex-wrap:wrap;justify-content:center;animation:hxRise .9s .4s backwards}
 .hx-btn{font-size:.95rem;font-weight:600;padding:12px 26px;border-radius:999px;transition:background .2s,transform .2s;cursor:pointer}
 .hx-btn-p{background:#F5A623;color:#0b1b33;box-shadow:0 10px 24px rgba(245,166,35,.35)}.hx-btn-p:hover{background:#ffb83d;transform:translateY(-2px)}
 .hx-btn-g{background:rgba(255,255,255,.7);backdrop-filter:blur(14px);border:1px solid rgba(10,91,184,.18);color:#0a5bb8}.hx-btn-g:hover{background:#fff}
@@ -2208,24 +2208,27 @@ ul { list-style: none; }
 @keyframes hxSheen{0%{background-position:200% 0}100%{background-position:-200% 0}}
 @keyframes hxSwell{from{transform:translateX(0)}to{transform:translateX(-50%)}}
 @keyframes hxFoam{from{stroke-dashoffset:0}to{stroke-dashoffset:-400}}
-/* Lancha-CTA: sticker clicable anclado en el mar (la ola de adelante le tapa el casco) */
+/* Lancha navegando: cruza el mar de izquierda a derecha y vuelve a entrar por la izquierda (decorativa) */
 .hx-main{pointer-events:none}.hx-main>*{pointer-events:auto}
-/* Espacio reservado bajo el buscador = alto real de la lancha + su burbuja, para que nada la tape */
-.hx{--hx-wave-h:clamp(150px,27vh,290px);--hx-boat-w:clamp(190px,20vw,320px);--hx-boat-b:.14}
+.hx{--hx-wave-h:clamp(150px,27vh,290px);--hx-boat-w:clamp(190px,20vw,320px);--hx-boat-b:.14;--hx-sail:26s}
 .hx-waves{height:var(--hx-wave-h)}
-.hx-boat{width:var(--hx-boat-w)!important;bottom:calc(var(--hx-boat-b) * 100%)!important}
-.hx-main{padding-bottom:max(clamp(130px,25vh,210px),calc(var(--hx-wave-h) * var(--hx-boat-b) + var(--hx-boat-w) * .48 + 52px))}
-.hx-boat{position:absolute;left:50%;translate:-50% 0;bottom:14%;width:clamp(190px,20vw,320px);z-index:1;display:block;pointer-events:auto;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .35s cubic-bezier(.2,.8,.2,1)}
+.hx-boat{position:absolute;left:0;bottom:calc(var(--hx-boat-b) * 100%);width:var(--hx-boat-w);z-index:1;pointer-events:none;will-change:transform;animation:hxSail var(--hx-sail) linear infinite}
 .hx-boat img{display:block;width:100%;height:auto;transform-origin:50% 85%;filter:drop-shadow(0 8px 10px rgba(10,61,133,.28));animation:hxPitch 4.6s ease-in-out infinite}
-.hx-boat-cta{position:absolute;left:50%;bottom:calc(100% - 14px);translate:-50% 0;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;padding:9px 16px;border-radius:999px;background:#fff;color:#0a3d85;font-weight:700;font-size:.85rem;box-shadow:0 8px 22px rgba(10,61,133,.22);transition:background .2s,color .2s}
-.hx-boat-cta::after{content:'';position:absolute;left:50%;top:100%;width:10px;height:10px;background:inherit;transform:translate(-50%,-50%) rotate(45deg);border-radius:2px}
-.hx-boat-cta svg{transition:transform .25s}
-.hx-boat:hover{transform:translateY(-4px) scale(1.03)}
-.hx-boat:hover .hx-boat-cta,.hx-boat:focus-visible .hx-boat-cta{background:#0a5bb8;color:#fff}
-.hx-boat:hover .hx-boat-cta svg{transform:translateX(3px)}
-.hx-boat:focus-visible{outline:3px solid #0a5bb8;outline-offset:4px;border-radius:14px}
+@keyframes hxSail{from{transform:translateX(-100%)}to{transform:translateX(100vw)}}
 @keyframes hxPitch{0%,100%{transform:translateY(2px) rotate(-1.6deg)}50%{transform:translateY(-5px) rotate(1.6deg)}}
-@media (max-width:760px){.hx-boat{width:clamp(150px,42vw,210px);bottom:12%}.hx-boat-cta{font-size:.8rem;padding:8px 14px}}
+/* Espacio bajo el CTA = alto real de la lancha, para que nunca se crucen */
+.hx-main{padding-bottom:max(120px,calc(var(--hx-wave-h) * var(--hx-boat-b) + var(--hx-boat-w) * .48 + 28px))}
+/* CTA principal: ámbar de marca, separado de la lancha */
+.hx-cta{position:relative;z-index:5;overflow:hidden;isolation:isolate;margin-top:2.2vh;display:inline-flex;align-items:center;gap:10px;min-height:52px;padding:0 30px;border-radius:999px;background:#F5A623;color:#0b1b33;font-weight:800;font-size:1rem;letter-spacing:.01em;white-space:nowrap;box-shadow:0 10px 26px rgba(232,146,26,.42),inset 0 1px 0 rgba(255,255,255,.45);transition:transform .25s cubic-bezier(.16,1,.3,1),box-shadow .25s cubic-bezier(.16,1,.3,1),background-color .2s;animation:hxRise .9s .4s backwards}
+.hx-cta::after{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(105deg,transparent 35%,rgba(255,255,255,.55) 50%,transparent 65%);transform:translateX(-120%);animation:hxCtaSheen 4.5s ease-in-out 2s infinite}
+.hx-cta svg{transition:transform .25s cubic-bezier(.16,1,.3,1)}
+.hx-cta:hover{background:#FFB83D;transform:translateY(-2px);box-shadow:0 16px 32px rgba(232,146,26,.5),inset 0 1px 0 rgba(255,255,255,.5)}
+.hx-cta:hover svg{transform:translateX(4px)}
+.hx-cta:active{transform:scale(.98)}
+.hx-cta:focus-visible{outline:3px solid #0a3d85;outline-offset:3px}
+@keyframes hxCtaSheen{0%,70%{transform:translateX(-120%)}100%{transform:translateX(120%)}}
+@media (max-width:760px){.hx-cta{min-height:48px;padding:0 24px;font-size:.95rem;margin-top:14px}}
+@media (prefers-reduced-motion:reduce){.hx-boat{left:50%;transform:translateX(-50%)!important}}
 @media (max-height:720px){.hx-sub{display:none}.hx-badge{display:none}}
 @media (max-width:760px){
   .hx{min-height:560px}
@@ -2246,7 +2249,7 @@ ul { list-style: none; }
   @keyframes hxPopC{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
   .hx-actions{gap:8px}.hx-btn{padding:10px 18px;font-size:.88rem}
   /* Que todo el hero (incluida la lancha-CTA) quepa en la pantalla visible del teléfono */
-  .hx{--hx-boat-w:clamp(150px,42vw,210px);--hx-boat-b:.12}
+  .hx{--hx-boat-w:clamp(140px,40vw,200px);--hx-boat-b:.12;--hx-sail:16s}
   .hx-main{padding-top:calc(var(--nav-h,72px) + 8px)}
   .hx-logo-wrap{height:clamp(72px,15vh,170px);margin-bottom:0}
   .hx-title{margin-top:.6vh}
