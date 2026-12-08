@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..900;1,9..144,300..900&family=Inter:wght@300;400;500;600;700&family=DM+Mono:wght@400;500&display=swap" />
-  <link rel="stylesheet" href="/assets/css/style.css?v=20261207b" />
+  <link rel="stylesheet" href="/assets/css/style.css?v=20261207c" />
   <style>
     /* ── Misma cuadrícula que el catálogo de renta (tarjetas 4:3) ── */
     #sale-grid { grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); }
@@ -140,50 +140,76 @@
 
 <main id="contenido" tabindex="-1">
 <div class="page">
-  <!-- Page hero -->
-  <div class="page-hero">
-    <div class="page-hero-inner">
-      <div class="sale-hero-kicker">
-        <div class="section-kicker" style="margin:0;">Mercado Náutico</div>
+  <header class="cx">
+    <div class="cx-inner">
+      <span class="cx-kicker">Mercado náutico</span>
+      <p class="cx-sub">Encuentra tu embarcación en República Dominicana. Lanchas, yates y catamaranes al mejor precio.</p>
+
+      <div class="cx-card">
+        <div class="cx-top">
+          <h1 class="cx-title">Embarcaciones en <span class="cx-grad">venta</span></h1>
+          <div class="cx-search">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+            <input type="search" id="filter-search" placeholder="Busca por nombre, marca o modelo" autocomplete="off" aria-label="Buscar embarcación" />
+          </div>
+          <label class="cx-sort"><span>Ordenar</span>
+            <select id="filter-sort" aria-label="Ordenar">
+              <option value="featured">Destacadas</option>
+              <option value="price-asc">Precio: menor</option>
+              <option value="price-desc">Precio: mayor</option>
+              <option value="length-desc">Más grandes</option>
+            </select>
+          </label>
+          <button type="button" class="cx-clear" id="btn-clear" hidden>✕ Limpiar</button>
+        </div>
+
+        <div class="cx-filters">
+          <div class="cx-group">
+            <div class="cx-gl">Destino</div>
+            <div class="cat-chips cx-chips" id="location-tabs" role="tablist" aria-label="Ubicación">
+              <button class="cat-chip active" data-location="" role="tab"><span class="cx-ci" aria-hidden="true">🌊</span>Todas <span class="cat-chip-n"></span></button>
+              <button class="cat-chip" data-location="Boca Chica" role="tab"><span class="cx-ci" aria-hidden="true">🏖️</span>Boca Chica <span class="cat-chip-n"></span></button>
+              <button class="cat-chip" data-location="Punta Cana" role="tab"><span class="cx-ci" aria-hidden="true">🌴</span>Punta Cana <span class="cat-chip-n"></span></button>
+              <button class="cat-chip" data-location="La Romana" role="tab"><span class="cx-ci" aria-hidden="true">⚓</span>La Romana <span class="cat-chip-n"></span></button>
+              <button class="cat-chip" data-location="Miami" role="tab"><span class="cx-ci" aria-hidden="true">🌆</span>Miami <span class="cat-chip-n"></span></button>
+            </div>
+          </div>
+
+          <div class="cx-group">
+            <div class="cx-gl">Pasajeros</div>
+            <div class="cat-opts cx-opts" data-filter="capacity">
+              <button type="button" class="cat-opt active" data-value="">Todas</button>
+              <button type="button" class="cat-opt" data-value="6">6+</button>
+              <button type="button" class="cat-opt" data-value="10">10+</button>
+              <button type="button" class="cat-opt" data-value="15">15+</button>
+            </div>
+          </div>
+          <div class="cx-group">
+            <div class="cx-gl">Eslora</div>
+            <div class="cat-opts cx-opts" data-filter="length">
+              <button type="button" class="cat-opt active" data-value="">Todas</button>
+              <button type="button" class="cat-opt" data-value="30">30+ ft</button>
+              <button type="button" class="cat-opt" data-value="40">40+ ft</button>
+              <button type="button" class="cat-opt" data-value="50">50+ ft</button>
+            </div>
+          </div>
+          <div class="cx-group">
+            <div class="cx-gl">Precio máximo</div>
+            <div class="cat-opts cx-opts" data-filter="price">
+              <button type="button" class="cat-opt active" data-value="">Cualquiera</button>
+              <button type="button" class="cat-opt" data-value="100000">$100,000</button>
+              <button type="button" class="cat-opt" data-value="200000">$200,000</button>
+              <button type="button" class="cat-opt" data-value="500000">$500,000</button>
+              <button type="button" class="cat-opt" data-value="1000000">$1,000,000</button>
+            </div>
+          </div>
+        </div>
       </div>
-      <h1 class="page-title">Embarcaciones en <em>Venta</em></h1>
-      <p class="page-subtitle">Encuentra tu embarcación en República Dominicana. Lanchas, yates y catamaranes al mejor precio.</p>
     </div>
-  </div>
+  </header>
 
   <section class="section">
     <div class="section-inner">
-
-      <!-- Filters -->
-      <div class="sale-filters">
-        <div class="sale-filter-group">
-          <label class="sale-filter-label" for="filter-price">Precio máximo</label>
-          <select class="filter-select" id="filter-price">
-            <option value="">Sin límite</option>
-            <option value="50000">Hasta $50,000</option>
-            <option value="100000">Hasta $100,000</option>
-            <option value="200000">Hasta $200,000</option>
-            <option value="500000">Hasta $500,000</option>
-          </select>
-        </div>
-        <div class="sale-filter-group">
-          <label class="sale-filter-label" for="filter-capacity">Capacidad mínima</label>
-          <select class="filter-select" id="filter-capacity">
-            <option value="">Cualquiera</option>
-            <option value="6">6+ personas</option>
-            <option value="10">10+ personas</option>
-            <option value="15">15+ personas</option>
-          </select>
-        </div>
-        <div class="sale-filter-group search">
-          <label class="sale-filter-label" for="filter-search">Buscar embarcación</label>
-          <input type="text" class="filter-input" id="filter-search" placeholder="Nombre, marca, modelo..." />
-        </div>
-        <div class="sale-filter-group" style="flex:0;min-width:auto;">
-          <label class="sale-filter-label">&nbsp;</label>
-          <button class="btn btn-primary filter-btn" id="btn-filter">Filtrar</button>
-        </div>
-      </div>
 
       <!-- Results bar -->
       <div class="sale-results-bar">
@@ -264,6 +290,6 @@
 
 <div id="toast-container"></div>
 <script src="/assets/js/main.js?v=20261204a" defer></script>
-<script src="/assets/js/ventas.js?v=20261204a" defer></script>
+<script src="/assets/js/ventas.js?v=20261207a" defer></script>
 </body>
 </html>

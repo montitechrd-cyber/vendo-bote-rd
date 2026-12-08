@@ -76,30 +76,67 @@
       </article>`;
   }
 
+  // Filtros con el mismo estilo que Rentar: destino, pasajeros, eslora, precio, búsqueda y orden.
+  // Las embarcaciones "a consultar" (sin precio) no se ocultan con el filtro de precio y van al final al ordenar por precio.
+  const state = { location: '', capacity: '', length: '', price: '', search: '', sort: 'featured' };
+  const $ = (id) => document.getElementById(id);
+
+  function matches(b, ignoreLocation) {
+    const q = state.search.toLowerCase().trim();
+    return (ignoreLocation || !state.location || b.location === state.location) &&
+      (b.capacity || 0) >= (parseInt(state.capacity) || 0) &&
+      (b.length_ft || 0) >= (parseInt(state.length) || 0) &&
+      (!b.sale_price || b.sale_price <= (parseFloat(state.price) || Infinity)) &&
+      (!q || [b.name, b.brand, b.model, b.description, b.short_description].some(t => (t || '').toLowerCase().includes(q)));
+  }
+
+  function sortBoats(list) {
+    const priced = (b) => b.sale_price ? 0 : 1;
+    const by = {
+      'price-asc': (a, b) => priced(a) - priced(b) || (a.sale_price || 0) - (b.sale_price || 0),
+      'price-desc': (a, b) => priced(a) - priced(b) || (b.sale_price || 0) - (a.sale_price || 0),
+      'length-desc': (a, b) => (b.length_ft || 0) - (a.length_ft || 0),
+      featured: (a, b) => (b.featured ? 1 : 0) - (a.featured ? 1 : 0),
+    }[state.sort];
+    return list.slice().sort(by);
+  }
+
   function applyFilters() {
-    const maxPrice = parseFloat(document.getElementById('filter-price').value) || Infinity;
-    const capacity = parseInt(document.getElementById('filter-capacity').value) || 0;
-    const search = document.getElementById('filter-search').value.toLowerCase().trim();
+    document.querySelectorAll('.cat-chip').forEach(chip => {
+      const loc = chip.dataset.location;
+      const n = allBoats.filter(b => matches(b, true) && (!loc || b.location === loc)).length;
+      chip.querySelector('.cat-chip-n').textContent = allBoats.length ? n : '';
+      // oculta destinos sin embarcaciones en venta (salvo "Todas" y el activo)
+      chip.hidden = !!allBoats.length && loc !== '' && n === 0 && state.location !== loc;
+      chip.classList.toggle('active', loc === state.location);
+      chip.setAttribute('aria-selected', loc === state.location ? 'true' : 'false');
+    });
+    document.querySelectorAll('.cat-opts').forEach(g => {
+      g.querySelectorAll('.cat-opt').forEach(o => {
+        const on = o.dataset.value === state[g.dataset.filter];
+        o.classList.toggle('active', on);
+        o.setAttribute('aria-pressed', on ? 'true' : 'false');
+      });
+    });
+    $('btn-clear').hidden = !(state.location || state.capacity || state.length || state.price || state.search);
 
-    const filtered = allBoats.filter(b =>
-      (!b.sale_price || b.sale_price <= maxPrice) &&
-      b.capacity >= capacity &&
-      (!search || b.name.toLowerCase().includes(search) ||
-        (b.brand || '').toLowerCase().includes(search) ||
-        (b.description || '').toLowerCase().includes(search))
-    );
+    const filtered = sortBoats(allBoats.filter(b => matches(b)));
 
-    document.getElementById('results-count').textContent =
+    $('results-count').textContent =
       `${filtered.length} ${filtered.length !== 1 ? 'embarcaciones' : 'embarcación'} en venta`;
 
-    const grid = document.getElementById('sale-grid');
-    const empty = document.getElementById('empty-sale');
-    const cta = document.getElementById('sale-cta');
+    const grid = $('sale-grid');
+    const empty = $('empty-sale');
+    const cta = $('sale-cta');
 
-    if (!filtered.length) {
+    if (!allBoats.length) {
       grid.innerHTML = '';
       empty.classList.remove('hidden');
       cta.classList.add('hidden');
+    } else if (!filtered.length) {
+      empty.classList.add('hidden');
+      grid.innerHTML = '<div class="empty-state" style="grid-column:1/-1;"><div class="empty-state-icon">⛵</div><h3 class="empty-state-title">Sin resultados</h3><p class="empty-state-desc">No encontramos embarcaciones con esos filtros. Intenta ampliar la búsqueda.</p><button type="button" class="btn btn-primary" data-action="reset-filters">Limpiar filtros</button></div>';
+      cta.classList.remove('hidden');
     } else {
       empty.classList.add('hidden');
       grid.innerHTML = filtered.map(buildSaleCard).join('');
@@ -108,6 +145,13 @@
     }
 
     generateVideoPosters();
+  }
+
+  function resetFilters() {
+    Object.assign(state, { location: '', capacity: '', length: '', price: '', search: '', sort: 'featured' });
+    $('filter-search').value = '';
+    $('filter-sort').value = 'featured';
+    applyFilters();
   }
 
   // Toma un fotograma real del video (no lo reproduce) para usarlo como portada de la tarjeta.
@@ -226,12 +270,22 @@
   });
 
   function init() {
-    document.getElementById('btn-filter').addEventListener('click', applyFilters);
-    document.getElementById('filter-search').addEventListener('keypress', e => {
-      if (e.key === 'Enter') applyFilters();
+    document.querySelectorAll('.cat-chip').forEach(chip => chip.addEventListener('click', () => {
+      state.location = chip.dataset.location; applyFilters();
+    }));
+    document.querySelectorAll('.cat-opts').forEach(g => g.addEventListener('click', e => {
+      const o = e.target.closest('.cat-opt'); if (!o) return;
+      state[g.dataset.filter] = o.dataset.value; applyFilters();
+    }));
+    let t;
+    $('filter-search').addEventListener('input', e => {
+      clearTimeout(t); t = setTimeout(() => { state.search = e.target.value; applyFilters(); }, 180);
     });
-    document.getElementById('filter-price').addEventListener('change', applyFilters);
-    document.getElementById('filter-capacity').addEventListener('change', applyFilters);
+    $('filter-sort').addEventListener('change', e => { state.sort = e.target.value; applyFilters(); });
+    $('btn-clear').addEventListener('click', resetFilters);
+    document.addEventListener('click', e => {
+      if (e.target.closest && e.target.closest('[data-action="reset-filters"]')) resetFilters();
+    });
 
     fetch('/api/boats/for-sale')
       .then(r => r.json())
