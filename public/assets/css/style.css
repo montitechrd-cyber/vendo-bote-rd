@@ -2251,14 +2251,13 @@ ul { list-style: none; }
   /* Que todo el hero (incluida la lancha-CTA) quepa en la pantalla visible del teléfono */
   .hx{--hx-boat-w:clamp(140px,40vw,200px);--hx-boat-b:.12;--hx-sail:16s}
   .hx-main{padding-top:calc(var(--nav-h,72px) + 8px)}
-  .hx-logo-wrap{height:clamp(72px,15vh,170px);margin-bottom:0}
   .hx-title{margin-top:.6vh}
   .hx-search{margin-top:2vh}
 }
 /* Hero completo en la primera pantalla: los tamaños dependen también del alto visible (svh) */
 .hx{min-height:100vh;min-height:100svh;--hx-wave-h:clamp(120px,24svh,290px);--hx-boat-w:clamp(130px,min(20vw,21svh),300px)}
 .hx-main{padding-top:calc(var(--nav-h,72px) + 1.5svh);padding-bottom:max(96px,calc(var(--hx-wave-h) * var(--hx-boat-b) + var(--hx-boat-w) * .48 + 2.5svh))}
-.hx-logo-wrap{height:clamp(56px,15svh,230px)}
+.hx-logo-wrap{height:clamp(110px,23vh,250px);margin-bottom:-1.5vh}
 .hx-title{font-size:clamp(1.6rem,min(4.6vw,6.2svh),3.9rem)}
 .hx-sub{margin-top:1svh}
 .hx-search{margin-top:2.2svh}
@@ -2267,12 +2266,18 @@ ul { list-style: none; }
 @media (max-height:640px){.hx-sub{display:none}}
 @media (max-width:760px){
   .hx{min-height:100vh;min-height:100svh;--hx-wave-h:clamp(110px,22svh,220px);--hx-boat-w:clamp(110px,min(40vw,18svh),200px)}
-  .hx-logo-wrap{height:clamp(44px,12svh,170px)}
+  .hx-logo-wrap{height:clamp(110px,23vh,250px);margin-bottom:-1.5vh}
   .hx-title{font-size:clamp(1.45rem,min(8vw,5.4svh),2.4rem)}
   .hx-search{margin-top:1.8svh}
   .hx-fbtn,.hx-f-pax{padding-block:min(9px,1.1svh)}
   .hx-go{height:clamp(42px,6.5svh,48px)}
   .hx-cta{margin-top:1.6svh;min-height:clamp(42px,6.5svh,48px)}
+}
+@media (max-width:760px) and (max-height:600px){
+  .hx{--hx-boat-w:96px;--hx-boat-b:.08}
+  .hx-main{padding-bottom:max(66px,calc(var(--hx-wave-h) * var(--hx-boat-b) + var(--hx-boat-w) * .48 + 10px))}
+  .hx-title{font-size:1.35rem}
+  .hx-search,.hx-cta{margin-top:1.2svh}
 }
 @media (prefers-reduced-motion:reduce){.hx *{animation:none!important}}
 
