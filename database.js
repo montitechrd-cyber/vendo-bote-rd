@@ -748,6 +748,30 @@ async function addCoralDeHielo() {
      JSON.stringify(images), JSON.stringify(included), JSON.stringify(['Máximo 30 personas']), JSON.stringify(scheme)]
   );
 }
+// Take it Easy (La Romana, 30 personas): $3,595, 10:00 AM a 5:00 PM, incluye entrada a Casa de Campo; parrillada opcional +$100.
+async function addTakeItEasy() {
+  const exists = await pool.query("SELECT 1 FROM boats WHERE slug = 'take-it-easy'");
+  if (exists.rowCount) return;
+  const b = {"name": "Take it Easy", "slug": "take-it-easy", "description": "Take it Easy es un yate privado con salida desde La Romana, para hasta 30 personas. La renta cubre de 10:00 AM a 5:00 PM e incluye la entrada a Casa de Campo. Si quieres parrillada, tiene un costo extra de $100 USD y debes llevar tu propia carne. Precio: $3,595 USD. Escríbenos por WhatsApp para coordinar tu fecha.", "short_description": "Yate Take it Easy para hasta 30 personas, con salida desde La Romana e ingreso a Casa de Campo incluido.", "location": "La Romana", "capacity": 30, "length_ft": null, "year": null, "brand": null, "price_per_day": 3595, "images": ["/assets/img/RENTAS/TAKE IT EASY - LA ROMANA/portada.jpeg", "/assets/img/RENTAS/TAKE IT EASY - LA ROMANA/video.mp4", "/assets/img/RENTAS/TAKE IT EASY - LA ROMANA/foto-1.jpeg", "/assets/img/RENTAS/TAKE IT EASY - LA ROMANA/foto-2.jpeg", "/assets/img/RENTAS/TAKE IT EASY - LA ROMANA/foto-3.jpeg", "/assets/img/RENTAS/TAKE IT EASY - LA ROMANA/foto-4.jpeg", "/assets/img/RENTAS/TAKE IT EASY - LA ROMANA/foto-5.jpeg", "/assets/img/RENTAS/TAKE IT EASY - LA ROMANA/foto-6.jpeg", "/assets/img/RENTAS/TAKE IT EASY - LA ROMANA/foto-7.jpeg", "/assets/img/RENTAS/TAKE IT EASY - LA ROMANA/foto-8.jpeg", "/assets/img/RENTAS/TAKE IT EASY - LA ROMANA/foto-9.jpeg", "/assets/img/RENTAS/TAKE IT EASY - LA ROMANA/foto-10.jpeg", "/assets/img/RENTAS/TAKE IT EASY - LA ROMANA/foto-11.jpeg"], "features": [], "amenities": ["Entrada a Casa de Campo"], "rules": ["Horario: 10:00 AM a 5:00 PM", "Máximo 30 personas", "Parrillada opcional: $100 USD extra; el cliente debe llevar su carne"], "available": true, "featured": false, "for_sale": false, "sale_price": null, "sale_description": null, "pricing_scheme": {"type": "hourly", "packages": [{"hours": 7, "price": 3595}], "time_slots": ["10:00 AM – 5:00 PM"]}};
+  await pool.query(
+    `INSERT INTO boats (name, slug, description, short_description, location, capacity, price_per_day, images, features, amenities, rules, available, featured, pricing_scheme)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,'[]',$9,$10,true,false,$11)`,
+    [b.name, b.slug, b.description, b.short_description, b.location, b.capacity, b.price_per_day,
+     JSON.stringify(b.images), JSON.stringify(b.amenities), JSON.stringify(b.rules), JSON.stringify(b.pricing_scheme)]
+  );
+}
+// No Worries (La Romana, 22 personas): $3,000, mismas condiciones que Take it Easy.
+async function addNoWorries() {
+  const exists = await pool.query("SELECT 1 FROM boats WHERE slug = 'no-worries'");
+  if (exists.rowCount) return;
+  const b = {"name": "No Worries", "slug": "no-worries", "description": "No Worries es un yate privado con salida desde La Romana, para hasta 22 personas. La renta cubre de 10:00 AM a 5:00 PM e incluye la entrada a Casa de Campo. Si quieres parrillada, tiene un costo extra de $100 USD y debes llevar tu propia carne. Precio: $3,000 USD. Escríbenos por WhatsApp para coordinar tu fecha.", "short_description": "Yate No Worries para hasta 22 personas, con salida desde La Romana e ingreso a Casa de Campo incluido.", "location": "La Romana", "capacity": 22, "length_ft": null, "year": null, "brand": null, "price_per_day": 3000, "images": ["/assets/img/RENTAS/NO WORRIES - LA ROMANA/portada.jpg", "/assets/img/RENTAS/NO WORRIES - LA ROMANA/foto-1.jpg", "/assets/img/RENTAS/NO WORRIES - LA ROMANA/foto-2.jpg", "/assets/img/RENTAS/NO WORRIES - LA ROMANA/foto-3.jpg", "/assets/img/RENTAS/NO WORRIES - LA ROMANA/foto-4.jpg", "/assets/img/RENTAS/NO WORRIES - LA ROMANA/foto-5.jpg", "/assets/img/RENTAS/NO WORRIES - LA ROMANA/foto-6.jpg"], "features": [], "amenities": ["Entrada a Casa de Campo"], "rules": ["Horario: 10:00 AM a 5:00 PM", "Máximo 22 personas", "Parrillada opcional: $100 USD extra; el cliente debe llevar su carne"], "available": true, "featured": false, "for_sale": false, "sale_price": null, "sale_description": null, "pricing_scheme": {"type": "hourly", "packages": [{"hours": 7, "price": 3000}], "time_slots": ["10:00 AM – 5:00 PM"]}};
+  await pool.query(
+    `INSERT INTO boats (name, slug, description, short_description, location, capacity, price_per_day, images, features, amenities, rules, available, featured, pricing_scheme)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,'[]',$9,$10,true,false,$11)`,
+    [b.name, b.slug, b.description, b.short_description, b.location, b.capacity, b.price_per_day,
+     JSON.stringify(b.images), JSON.stringify(b.amenities), JSON.stringify(b.rules), JSON.stringify(b.pricing_scheme)]
+  );
+}
 async function migrateCatamaran36() {
   const { rows } = await pool.query("SELECT id, pricing_scheme FROM boats WHERE slug = 'catamaran-36' OR name ILIKE '%Catamar_n 36%'");
   for (const b of rows) {
@@ -802,6 +826,8 @@ async function init() {
   await runDataMigrationOnce('2026-10-15-launch-descriptions', migrateLaunchDescriptions);
   await runDataMigrationOnce('2026-10-16-andrea-romana', migrateAndreaAndRomana);
   await runDataMigrationOnce('2026-11-10-coral-de-hielo', addCoralDeHielo);
+  await runDataMigrationOnce('2026-12-10-take-it-easy', addTakeItEasy);
+  await runDataMigrationOnce('2026-12-10-no-worries', addNoWorries);
   console.log('  Base de datos PostgreSQL lista.');
   return db;
 }

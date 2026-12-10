@@ -1104,6 +1104,106 @@
    "sale_price": null,
    "sale_description": "Precio a consultar. Escríbenos por WhatsApp para más información y agendar una visita.",
    "pricing_scheme": null
+  },
+  {
+   "name": "Take it Easy",
+   "slug": "take-it-easy",
+   "description": "Take it Easy es un yate privado con salida desde La Romana, para hasta 30 personas. La renta cubre de 10:00 AM a 5:00 PM e incluye la entrada a Casa de Campo. Si quieres parrillada, tiene un costo extra de $100 USD y debes llevar tu propia carne. Precio: $3,595 USD. Escríbenos por WhatsApp para coordinar tu fecha.",
+   "short_description": "Yate Take it Easy para hasta 30 personas, con salida desde La Romana e ingreso a Casa de Campo incluido.",
+   "location": "La Romana",
+   "capacity": 30,
+   "length_ft": null,
+   "year": null,
+   "brand": null,
+   "price_per_day": 3595,
+   "images": [
+    "/assets/img/RENTAS/TAKE IT EASY - LA ROMANA/portada.jpeg",
+    "/assets/img/RENTAS/TAKE IT EASY - LA ROMANA/video.mp4",
+    "/assets/img/RENTAS/TAKE IT EASY - LA ROMANA/foto-1.jpeg",
+    "/assets/img/RENTAS/TAKE IT EASY - LA ROMANA/foto-2.jpeg",
+    "/assets/img/RENTAS/TAKE IT EASY - LA ROMANA/foto-3.jpeg",
+    "/assets/img/RENTAS/TAKE IT EASY - LA ROMANA/foto-4.jpeg",
+    "/assets/img/RENTAS/TAKE IT EASY - LA ROMANA/foto-5.jpeg",
+    "/assets/img/RENTAS/TAKE IT EASY - LA ROMANA/foto-6.jpeg",
+    "/assets/img/RENTAS/TAKE IT EASY - LA ROMANA/foto-7.jpeg",
+    "/assets/img/RENTAS/TAKE IT EASY - LA ROMANA/foto-8.jpeg",
+    "/assets/img/RENTAS/TAKE IT EASY - LA ROMANA/foto-9.jpeg",
+    "/assets/img/RENTAS/TAKE IT EASY - LA ROMANA/foto-10.jpeg",
+    "/assets/img/RENTAS/TAKE IT EASY - LA ROMANA/foto-11.jpeg"
+   ],
+   "features": [],
+   "amenities": [
+    "Entrada a Casa de Campo"
+   ],
+   "rules": [
+    "Horario: 10:00 AM a 5:00 PM",
+    "Máximo 30 personas",
+    "Parrillada opcional: $100 USD extra; el cliente debe llevar su carne"
+   ],
+   "available": true,
+   "featured": false,
+   "for_sale": false,
+   "sale_price": null,
+   "sale_description": null,
+   "pricing_scheme": {
+    "type": "hourly",
+    "packages": [
+     {
+      "hours": 7,
+      "price": 3595
+     }
+    ],
+    "time_slots": [
+     "10:00 AM – 5:00 PM"
+    ]
+   }
+  },
+  {
+   "name": "No Worries",
+   "slug": "no-worries",
+   "description": "No Worries es un yate privado con salida desde La Romana, para hasta 22 personas. La renta cubre de 10:00 AM a 5:00 PM e incluye la entrada a Casa de Campo. Si quieres parrillada, tiene un costo extra de $100 USD y debes llevar tu propia carne. Precio: $3,000 USD. Escríbenos por WhatsApp para coordinar tu fecha.",
+   "short_description": "Yate No Worries para hasta 22 personas, con salida desde La Romana e ingreso a Casa de Campo incluido.",
+   "location": "La Romana",
+   "capacity": 22,
+   "length_ft": null,
+   "year": null,
+   "brand": null,
+   "price_per_day": 3000,
+   "images": [
+    "/assets/img/RENTAS/NO WORRIES - LA ROMANA/portada.jpg",
+    "/assets/img/RENTAS/NO WORRIES - LA ROMANA/foto-1.jpg",
+    "/assets/img/RENTAS/NO WORRIES - LA ROMANA/foto-2.jpg",
+    "/assets/img/RENTAS/NO WORRIES - LA ROMANA/foto-3.jpg",
+    "/assets/img/RENTAS/NO WORRIES - LA ROMANA/foto-4.jpg",
+    "/assets/img/RENTAS/NO WORRIES - LA ROMANA/foto-5.jpg",
+    "/assets/img/RENTAS/NO WORRIES - LA ROMANA/foto-6.jpg"
+   ],
+   "features": [],
+   "amenities": [
+    "Entrada a Casa de Campo"
+   ],
+   "rules": [
+    "Horario: 10:00 AM a 5:00 PM",
+    "Máximo 22 personas",
+    "Parrillada opcional: $100 USD extra; el cliente debe llevar su carne"
+   ],
+   "available": true,
+   "featured": false,
+   "for_sale": false,
+   "sale_price": null,
+   "sale_description": null,
+   "pricing_scheme": {
+    "type": "hourly",
+    "packages": [
+     {
+      "hours": 7,
+      "price": 3000
+     }
+    ],
+    "time_slots": [
+     "10:00 AM – 5:00 PM"
+    ]
+   }
   }
  ]
 }
