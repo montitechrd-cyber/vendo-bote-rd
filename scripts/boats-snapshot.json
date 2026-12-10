@@ -203,7 +203,7 @@
     "Máximo 25 personas"
    ],
    "available": true,
-   "featured": true,
+   "featured": false,
    "for_sale": false,
    "sale_price": null,
    "sale_description": null,
@@ -257,7 +257,7 @@
     "Máximo 15 personas"
    ],
    "available": true,
-   "featured": true,
+   "featured": false,
    "for_sale": false,
    "sale_price": null,
    "sale_description": null,
@@ -1141,7 +1141,7 @@
     "Parrillada opcional: $100 USD extra; el cliente debe llevar su carne"
    ],
    "available": true,
-   "featured": false,
+   "featured": true,
    "for_sale": false,
    "sale_price": null,
    "sale_description": null,
@@ -1188,7 +1188,7 @@
     "Parrillada opcional: $100 USD extra; el cliente debe llevar su carne"
    ],
    "available": true,
-   "featured": false,
+   "featured": true,
    "for_sale": false,
    "sale_price": null,
    "sale_description": null,

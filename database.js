@@ -772,6 +772,12 @@ async function addNoWorries() {
      JSON.stringify(b.images), JSON.stringify(b.amenities), JSON.stringify(b.rules), JSON.stringify(b.pricing_scheme)]
   );
 }
+// Destacados de la home (pedido del dueño, 2026-12-10): salen Refugio Marino y Lupita; entran Take it Easy y No Worries.
+// La home los ordena por precio de mayor a menor, así que Take it Easy ($3,595) queda primero y No Worries ($3,000) segundo.
+async function migrateFeaturedDec2026() {
+  await pool.query("UPDATE boats SET featured = false WHERE slug IN ('refugio-marino','lupita')");
+  await pool.query("UPDATE boats SET featured = true WHERE slug IN ('take-it-easy','no-worries')");
+}
 async function migrateCatamaran36() {
   const { rows } = await pool.query("SELECT id, pricing_scheme FROM boats WHERE slug = 'catamaran-36' OR name ILIKE '%Catamar_n 36%'");
   for (const b of rows) {
@@ -828,6 +834,7 @@ async function init() {
   await runDataMigrationOnce('2026-11-10-coral-de-hielo', addCoralDeHielo);
   await runDataMigrationOnce('2026-12-10-take-it-easy', addTakeItEasy);
   await runDataMigrationOnce('2026-12-10-no-worries', addNoWorries);
+  await runDataMigrationOnce('2026-12-10-featured', migrateFeaturedDec2026);
   console.log('  Base de datos PostgreSQL lista.');
   return db;
 }
