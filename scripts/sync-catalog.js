@@ -34,10 +34,11 @@ const file = path.join(__dirname, 'boats-snapshot.json');
       `UPDATE boats SET name=$1,description=$3,short_description=$4,location=$5,capacity=$6,length_ft=$7,year=$8,brand=$9,price_per_day=$10,
         images=$11,features=$12,amenities=$13,rules=$14,available=$15,featured=$16,for_sale=$17,sale_price=$18,sale_description=$19,pricing_scheme=$20
        WHERE slug=$2`, vals);
-    if (r.rowCount) { actualizadas++; continue; }
+    if (r.rowCount) { actualizadas++; await pool.query('UPDATE boats SET featured_rank=$1 WHERE slug=$2', [b.featured_rank ?? null, b.slug]); continue; }
     await pool.query(
       `INSERT INTO boats (name,slug,description,short_description,location,capacity,length_ft,year,brand,price_per_day,images,features,amenities,rules,available,featured,for_sale,sale_price,sale_description,pricing_scheme)
        VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20)`, vals);
+    await pool.query('UPDATE boats SET featured_rank=$1 WHERE slug=$2', [b.featured_rank ?? null, b.slug]);
     nuevas++;
   }
   // Embarcaciones que existen solo en tu base local y no en producción: se dejan, pero se avisa.

@@ -153,6 +153,7 @@ async function createTables() {
   await pool.query(`ALTER TABLE boats ADD COLUMN IF NOT EXISTS sale_description TEXT`).catch(() => {});
   // Esquema de precio por paquete de horas (renta fuera de Boca Chica: 3h/4h, hora extra, cargo por persona extra, extras de comida)
   await pool.query(`ALTER TABLE boats ADD COLUMN IF NOT EXISTS pricing_scheme TEXT`).catch(() => {});
+  await pool.query(`ALTER TABLE boats ADD COLUMN IF NOT EXISTS featured_rank INTEGER`).catch(() => {});
   await pool.query(`ALTER TABLE bookings ADD COLUMN IF NOT EXISTS booking_meta TEXT`).catch(() => {});
   // Perfil: cédula (número) y archivos del usuario (foto de perfil y documento) guardados en la base de datos,
   // en tabla aparte para no cargarlos en cada petición autenticada.
@@ -276,6 +277,7 @@ async function importSnapshot() {
        j(b.images), j(b.features), j(b.amenities), j(b.rules), !!b.available, !!b.featured, !!b.for_sale, b.sale_price, b.sale_description,
        b.pricing_scheme ? JSON.stringify(b.pricing_scheme) : null]
     );
+    await pool.query('UPDATE boats SET featured_rank = $1 WHERE slug = $2', [b.featured_rank ?? null, b.slug]);
   }
   SNAPSHOT_IMPORTED = true; // el catálogo ya viene con todos los ajustes: las migraciones de datos no se vuelven a aplicar encima
   console.log('  Catálogo local cargado:', data.boats.length, 'embarcaciones (copia de producción del', data.generado + ')');
@@ -778,6 +780,14 @@ async function migrateFeaturedDec2026() {
   await pool.query("UPDATE boats SET featured = false WHERE slug IN ('refugio-marino','lupita')");
   await pool.query("UPDATE boats SET featured = true WHERE slug IN ('take-it-easy','no-worries')");
 }
+// Orden de los destacados de la home (pedido del dueño, 2026-12-10): columna featured_rank, menor = primero.
+// Azimut Nona pasa a ser destacada. Las que no tienen posición van al final, por precio.
+async function migrateFeaturedOrder() {
+  const rank = {"take-it-easy": 1, "no-worries": 2, "perla-negra": 3, "la-santa": 4, "elite": 5, "azimut-nona": 6, "andrea-del-mar": 7, "coral-de-hielo": 8};
+  await pool.query("UPDATE boats SET featured = true WHERE slug = 'azimut-nona'");
+  await pool.query('UPDATE boats SET featured_rank = NULL');
+  for (const [slug, n] of Object.entries(rank)) await pool.query('UPDATE boats SET featured_rank = $1 WHERE slug = $2', [n, slug]);
+}
 async function migrateCatamaran36() {
   const { rows } = await pool.query("SELECT id, pricing_scheme FROM boats WHERE slug = 'catamaran-36' OR name ILIKE '%Catamar_n 36%'");
   for (const b of rows) {
@@ -835,6 +845,7 @@ async function init() {
   await runDataMigrationOnce('2026-12-10-take-it-easy', addTakeItEasy);
   await runDataMigrationOnce('2026-12-10-no-worries', addNoWorries);
   await runDataMigrationOnce('2026-12-10-featured', migrateFeaturedDec2026);
+  await runDataMigrationOnce('2026-12-10-featured-order', migrateFeaturedOrder);
   console.log('  Base de datos PostgreSQL lista.');
   return db;
 }

@@ -47,7 +47,7 @@ router.get('/', async (req, res) => {
 router.get('/featured', async (req, res) => {
   try {
     const db = getDB();
-    const boats = await db.query("SELECT * FROM boats WHERE featured = true AND available = true ORDER BY price_per_day DESC, name LIMIT 12");
+    const boats = await db.query("SELECT * FROM boats WHERE featured = true AND available = true ORDER BY featured_rank ASC NULLS LAST, price_per_day DESC, name LIMIT 12");
     res.json(boats.map(parseBoat));
   } catch (e) {
     res.status(500).json({ error: 'Error del servidor' });

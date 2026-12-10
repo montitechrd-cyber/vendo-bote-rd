@@ -61,7 +61,8 @@
      "Gasolina",
      "Tripulación"
     ]
-   }
+   },
+   "featured_rank": 8
   },
   {
    "name": "Andrea del Mar",
@@ -117,7 +118,8 @@
      "Gasolina",
      "Tripulación"
     ]
-   }
+   },
+   "featured_rank": 7
   },
   {
    "name": "Perla Negra",
@@ -175,7 +177,8 @@
      "Gasolina",
      "Tripulación"
     ]
-   }
+   },
+   "featured_rank": 3
   },
   {
    "name": "Refugio Marino",
@@ -229,7 +232,8 @@
      "Gasolina",
      "Tripulación"
     ]
-   }
+   },
+   "featured_rank": null
   },
   {
    "name": "Lupita",
@@ -283,7 +287,8 @@
      "Gasolina",
      "Tripulación"
     ]
-   }
+   },
+   "featured_rank": null
   },
   {
    "name": "Elite",
@@ -336,7 +341,8 @@
      "Gasolina",
      "Tripulación"
     ]
-   }
+   },
+   "featured_rank": 5
   },
   {
    "name": "La Santa",
@@ -386,7 +392,8 @@
     "time_slots": [
      "10:30 AM – 5:30 PM"
     ]
-   }
+   },
+   "featured_rank": 4
   },
   {
    "name": "Yate 2",
@@ -432,7 +439,8 @@
     "time_slots": [
      "10:30 AM – 5:30 PM"
     ]
-   }
+   },
+   "featured_rank": null
   },
   {
    "name": "Azimut Nona",
@@ -467,7 +475,7 @@
     "Capacidad estimada: 15 personas (pendiente de confirmar)"
    ],
    "available": true,
-   "featured": false,
+   "featured": true,
    "for_sale": false,
    "sale_price": null,
    "sale_description": null,
@@ -482,7 +490,8 @@
     "time_slots": [
      "10:30 AM – 5:30 PM"
     ]
-   }
+   },
+   "featured_rank": 6
   },
   {
    "name": "Nicole",
@@ -535,7 +544,8 @@
     "time_slots": [
      "10:30 AM – 5:30 PM"
     ]
-   }
+   },
+   "featured_rank": null
   },
   {
    "name": "Sea Ray 45",
@@ -592,7 +602,8 @@
       "price": 1450
      }
     ]
-   }
+   },
+   "featured_rank": null
   },
   {
    "name": "Rinker 26",
@@ -655,7 +666,8 @@
       "price": 900
      }
     ]
-   }
+   },
+   "featured_rank": null
   },
   {
    "name": "Princess 50",
@@ -730,7 +742,8 @@
     "overage_threshold": 10,
     "overage_price_per_person": 80,
     "max_capacity": 20
-   }
+   },
+   "featured_rank": null
   },
   {
    "name": "Catamarán con Tobogán",
@@ -817,7 +830,8 @@
       "per_person": true
      }
     ]
-   }
+   },
+   "featured_rank": null
   },
   {
    "name": "Catamarán 36",
@@ -870,7 +884,8 @@
       "price": 1950
      }
     ]
-   }
+   },
+   "featured_rank": null
   },
   {
    "name": "Intrepid 38",
@@ -905,7 +920,8 @@
    "for_sale": true,
    "sale_price": 190000,
    "sale_description": "Precio: $190,000 USD. Contáctanos por WhatsApp para más información y agendar una visita.",
-   "pricing_scheme": null
+   "pricing_scheme": null,
+   "featured_rank": null
   },
   {
    "name": "Sea Ray Sundancer 24",
@@ -930,7 +946,8 @@
    "for_sale": true,
    "sale_price": null,
    "sale_description": "Precio a consultar. Escríbenos por WhatsApp para más información y agendar una visita.",
-   "pricing_scheme": null
+   "pricing_scheme": null,
+   "featured_rank": null
   },
   {
    "name": "Sea Ray Sundancer 36",
@@ -955,7 +972,8 @@
    "for_sale": true,
    "sale_price": null,
    "sale_description": "Precio a consultar. Escríbenos por WhatsApp para más información y agendar una visita.",
-   "pricing_scheme": null
+   "pricing_scheme": null,
+   "featured_rank": null
   },
   {
    "name": "Maxum 2700SE",
@@ -984,7 +1002,8 @@
    "for_sale": true,
    "sale_price": null,
    "sale_description": "Precio a consultar. Escríbenos por WhatsApp para más información y agendar una visita.",
-   "pricing_scheme": null
+   "pricing_scheme": null,
+   "featured_rank": null
   },
   {
    "name": "Sea Ray Sundancer 40 pies",
@@ -1013,7 +1032,8 @@
    "for_sale": true,
    "sale_price": null,
    "sale_description": "Precio a consultar. Escríbenos por WhatsApp para más información y agendar una visita.",
-   "pricing_scheme": null
+   "pricing_scheme": null,
+   "featured_rank": null
   },
   {
    "name": "Tiara 43 pies",
@@ -1046,7 +1066,8 @@
    "for_sale": true,
    "sale_price": null,
    "sale_description": "Precio a consultar. Escríbenos por WhatsApp para más información y agendar una visita.",
-   "pricing_scheme": null
+   "pricing_scheme": null,
+   "featured_rank": null
   },
   {
    "name": "Prestige 50",
@@ -1071,7 +1092,8 @@
    "for_sale": true,
    "sale_price": null,
    "sale_description": "Precio a consultar. Escríbenos por WhatsApp para más información y agendar una visita.",
-   "pricing_scheme": null
+   "pricing_scheme": null,
+   "featured_rank": null
   },
   {
    "name": "Sea Ray Sedan Bridge 51",
@@ -1103,7 +1125,8 @@
    "for_sale": true,
    "sale_price": null,
    "sale_description": "Precio a consultar. Escríbenos por WhatsApp para más información y agendar una visita.",
-   "pricing_scheme": null
+   "pricing_scheme": null,
+   "featured_rank": null
   },
   {
    "name": "Take it Easy",
@@ -1156,7 +1179,8 @@
     "time_slots": [
      "10:00 AM – 5:00 PM"
     ]
-   }
+   },
+   "featured_rank": 1
   },
   {
    "name": "No Worries",
@@ -1203,7 +1227,8 @@
     "time_slots": [
      "10:00 AM – 5:00 PM"
     ]
-   }
+   },
+   "featured_rank": 2
   }
  ]
 }
