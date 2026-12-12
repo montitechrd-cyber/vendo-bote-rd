@@ -788,6 +788,30 @@ async function migrateFeaturedOrder() {
   await pool.query('UPDATE boats SET featured_rank = NULL');
   for (const [slug, n] of Object.entries(rank)) await pool.query('UPDATE boats SET featured_rank = $1 WHERE slug = $2', [n, slug]);
 }
+// Pollo & Trini (Boca Chica, 25 personas), tabla del dueño 2026-12-11: turnos 10am–4pm y 4pm–10pm.
+// L–V $650, con combo de cumpleaños $1,000; sáb/dom (cualquier turno) $750, con combo $1,200.
+// Siempre incluye 1 hora de jetski (con o sin combo), menos los domingos: ese día ninguna embarcación incluye jetski.
+async function addPolloYTrini() {
+  const exists = await pool.query("SELECT 1 FROM boats WHERE slug = 'pollo-y-trini'");
+  if (exists.rowCount) return;
+  const b = {"name": "Pollo & Trini", "slug": "pollo-y-trini", "description": "Renta de Pollo & Trini en Boca Chica, con capacidad para 25 personas. Yate con flybridge y salón interior. Horarios: de 10:00 AM a 4:00 PM o de 4:00 PM a 10:00 PM. El servicio normal incluye 1 hora de jetski, agua, hielo, gasolina y tripulación. El precio varía según el día de la semana. Con el combo de cumpleaños se agrega decoración, bizcocho, parrillada, cocinero y refresco. Los domingos no se incluye el jetski.", "short_description": "Yate Pollo & Trini en Boca Chica para hasta 25 personas.", "location": "Boca Chica", "capacity": 25, "length_ft": null, "year": null, "brand": null, "price_per_day": 650, "images": ["/assets/img/RENTAS/POLLO Y TRINI/portada.jpg", "/assets/img/RENTAS/POLLO Y TRINI/portada.mp4", "/assets/img/RENTAS/POLLO Y TRINI/foto-1.jpg", "/assets/img/RENTAS/POLLO Y TRINI/foto-2.jpg", "/assets/img/RENTAS/POLLO Y TRINI/foto-3.jpg"], "features": [], "amenities": ["1 hora de jetski", "Agua", "Hielo", "Gasolina", "Tripulación"], "rules": ["Máximo 25 personas", "Horarios: 10:00 AM – 4:00 PM o 4:00 PM – 10:00 PM"], "available": true, "featured": false, "for_sale": false, "sale_price": null, "sale_description": null, "pricing_scheme": {"type": "day_based", "time_slots": ["10am-4pm", "4pm-10pm"], "weekend_all_day": true, "prices": {"weekday": 650, "weekday_birthday": 1000, "weekend": 750, "weekend_birthday": 1200}, "birthday_combo": ["Decoración", "Bizcocho", "Parrillada", "Cocinero", "Refresco"], "included": ["1 hora de jetski", "Agua", "Hielo", "Gasolina", "Tripulación"]}};
+  await pool.query(
+    `INSERT INTO boats (name, slug, description, short_description, location, capacity, price_per_day, images, features, amenities, rules, available, featured, pricing_scheme)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,'[]',$9,$10,true,false,$11)`,
+    [b.name, b.slug, b.description, b.short_description, b.location, b.capacity, b.price_per_day,
+     JSON.stringify(b.images), JSON.stringify(b.amenities), JSON.stringify(b.rules), JSON.stringify(b.pricing_scheme)]
+  );
+}
+// Los domingos ninguna embarcación incluye jetski (ni en el servicio normal ni en el combo), pedido del dueño 2026-12-11.
+// Coral de Hielo es la única que lo trae en el servicio normal y su texto no lo aclaraba.
+async function migrateSundayNoJetski() {
+  const { rows } = await pool.query("SELECT id, description FROM boats WHERE slug = 'coral-de-hielo'");
+  for (const b of rows) {
+    const d = b.description || '';
+    if (/domingo/i.test(d)) continue;
+    await pool.query('UPDATE boats SET description = $1 WHERE id = $2', [d.trim() + ' Los domingos no se incluye el jetski.', b.id]);
+  }
+}
 async function migrateCatamaran36() {
   const { rows } = await pool.query("SELECT id, pricing_scheme FROM boats WHERE slug = 'catamaran-36' OR name ILIKE '%Catamar_n 36%'");
   for (const b of rows) {
@@ -846,6 +870,8 @@ async function init() {
   await runDataMigrationOnce('2026-12-10-no-worries', addNoWorries);
   await runDataMigrationOnce('2026-12-10-featured', migrateFeaturedDec2026);
   await runDataMigrationOnce('2026-12-10-featured-order', migrateFeaturedOrder);
+  await runDataMigrationOnce('2026-12-11-pollo-y-trini', addPolloYTrini);
+  await runDataMigrationOnce('2026-12-11-sunday-no-jetski', migrateSundayNoJetski);
   console.log('  Base de datos PostgreSQL lista.');
   return db;
 }

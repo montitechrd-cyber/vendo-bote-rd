@@ -77,8 +77,8 @@ document.addEventListener('DOMContentLoaded', function () {
   }
 
   const MONTHS = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
-  const SCHEDULE_LABEL = { '9am-3pm': 'Mañana 9AM–3PM', '4pm-10pm': 'Tarde 4PM–10PM', 'full-day': 'Día completo' };
-  const SCHEDULE_SHORT = { '9am-3pm': '☀️ 9AM–3PM', '4pm-10pm': '🌇 4PM–10PM', 'full-day': 'Día completo' };
+  const SCHEDULE_LABEL = { '9am-3pm': 'Mañana 9AM–3PM', '10am-4pm': 'Mañana 10AM–4PM', '4pm-10pm': 'Tarde 4PM–10PM', 'full-day': 'Día completo' };
+  const SCHEDULE_SHORT = { '9am-3pm': '☀️ 9AM–3PM', '10am-4pm': '☀️ 10AM–4PM', '4pm-10pm': '🌇 4PM–10PM', 'full-day': 'Día completo' };
   const fmtDate = (d) => window.VBR.fmtDateShort(d);
   // Portada de la embarcación: primera foto; si solo hay videos, un fotograma del video
   function boatThumb(b) {
@@ -323,13 +323,14 @@ document.addEventListener('DOMContentLoaded', function () {
     const dayBased = !!(scheme && scheme.type === 'day_based');
     const slots = scheme && scheme.time_slots && scheme.time_slots.length ? scheme.time_slots : ((scheme && !dayBased) ? ['full-day'] : ['9am-3pm', '4pm-10pm']);
     const wd = new Date(b.start_date + 'T00:00:00Z').getUTCDay();
-    const weekendNow = (wd === 0 || wd === 6) && b.schedule === '4pm-10pm';
+    const weekendAllDay = !!(dayBased && scheme.weekend_all_day);
+    const weekendNow = (wd === 0 || wd === 6) && (weekendAllDay || b.schedule === '4pm-10pm');
     const R = window.VBR_reschedule;
     window.closeVerifyModal();
     R.open({
       mode: 'admin', opener,
       booking: { id: b.id, boat_id: b.boat_id, boat_name: b.boat_name, start_date: b.start_date, schedule: b.schedule },
-      slots, weekendLocked: dayBased && !weekendNow,
+      slots, weekendLocked: dayBased && !weekendNow, weekendAllDay,
       minDate: R.todayLocal(), maxDate: R.addMonths(b.original_start_date || b.start_date, 6),
       onDone: () => { loadPendingPayments(); loadDashboard(); if (window.loadAllBookings) loadAllBookings(); refreshCalBookings(); },
     });

@@ -74,7 +74,7 @@
   }
 
   /* ── Tarjeta de reserva (misma para el cliente y para el admin) ── */
-  const SLOT_LABELS = { '9am-3pm': '9:00 AM – 3:00 PM', '4pm-10pm': '4:00 PM – 10:00 PM', 'full-day': 'Día completo' };
+  const SLOT_LABELS = { '9am-3pm': '9:00 AM – 3:00 PM', '10am-4pm': '10:00 AM – 4:00 PM', '4pm-10pm': '4:00 PM – 10:00 PM', '5pm-11pm': '5:00 PM – 11:00 PM', 'full-day': 'Día completo' };
   const slotLabel = (k) => SLOT_LABELS[k] || k || '—';
   const isVideoUrl = (u) => /[.](mp4|webm|mov)([?]|$)/i.test(u || '');
 

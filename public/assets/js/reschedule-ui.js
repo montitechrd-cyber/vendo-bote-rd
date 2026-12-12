@@ -97,7 +97,7 @@
     ui.err.classList.toggle('hidden', !msg);
   }
 
-  // ¿El turno cuesta más que el original? (misma regla del servidor: solo esquemas por día; sáb/dom en la tarde)
+  // ¿El turno cuesta más que el original? (misma regla del servidor: solo esquemas por día; sáb/dom en la tarde, o todo el día con weekendAllDay)
   function locksWeekend() {
     return ctx.weekendLocked && (ctx.mode === 'client' || ui.reason.value === 'other');
   }
@@ -112,7 +112,7 @@
       const k = o.value; let why = '';
       if (d && d === ctx.booking.start_date && k === ctx.booking.schedule) why = 'turno actual';
       else if (d && ctx.booked.has(d + '|' + k)) why = 'ocupado';
-      else if (d && lock && isWeekend(d) && k === '4pm-10pm') why = 'cuesta más';
+      else if (d && lock && isWeekend(d) && (ctx.weekendAllDay || k === '4pm-10pm')) why = 'cuesta más';
       o.disabled = !!why;
       o.textContent = slotName(k) + (why ? ' (' + why + ')' : '');
       if (!why) { if (!firstOk) firstOk = o; if (o.selected) selOk = true; }
@@ -144,10 +144,10 @@
   }
 
   /* opts: { mode: 'client'|'admin', booking: {id, boat_id, boat_name, start_date, schedule}, slots: [claves de turno],
-             minDate, maxDate, weekendLocked: bool, onDone(reserva), opener: elemento que lo abrió } */
+             minDate, maxDate, weekendLocked: bool, weekendAllDay: bool, onDone(reserva), opener: elemento que lo abrió } */
   async function open(opts) {
     if (!ui) ui = build();
-    ctx = { mode: opts.mode, booking: opts.booking, minDate: opts.minDate, maxDate: opts.maxDate, weekendLocked: !!opts.weekendLocked, onDone: opts.onDone, opener: opts.opener, booked: new Set(), busy: false };
+    ctx = { mode: opts.mode, booking: opts.booking, minDate: opts.minDate, maxDate: opts.maxDate, weekendLocked: !!opts.weekendLocked, weekendAllDay: !!opts.weekendAllDay, onDone: opts.onDone, opener: opts.opener, booked: new Set(), busy: false };
     const isAdmin = ctx.mode === 'admin';
     ui.boat.textContent = ctx.booking.boat_name || '';
     ui.slot.replaceChildren();

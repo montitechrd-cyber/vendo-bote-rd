@@ -114,3 +114,13 @@ test('estado para el panel: eligible, done, too_late o nada', () => {
   assert.equal(R.clientRescheduleState(base({ start_date: '2026-11-19' }), NOW), null);
   assert.equal(R.clientRescheduleState(base({ payment_status: 'submitted' }), NOW), null);
 });
+
+test('weekend_all_day: cualquier turno del sábado/domingo es tarifa de fin de semana', () => {
+  const allDay = { id: 4, location: 'Boca Chica', pricing_scheme: JSON.stringify({ type: 'day_based', time_slots: ['10am-4pm', '4pm-10pm'], weekend_all_day: true, prices: { weekday: 650, weekend: 750 } }) };
+  assert.equal(R.priceCategory(allDay, '2026-12-05', '10am-4pm'), 'weekend'); // sábado en la mañana
+  assert.equal(R.priceCategory(allDay, '2026-12-03', '4pm-10pm'), 'weekday'); // jueves en la tarde
+  assert.equal(R.priceCategory(dayBased, '2026-12-05', '9am-3pm'), 'weekday'); // sin la opción: la mañana del sábado no
+  const b = base({ schedule: '10am-4pm' }); // martes en la mañana
+  assert.equal(R.checkClientReschedule(b, allDay, '2026-12-05', '10am-4pm', NOW).code, 'price_difference');
+  assert.equal(R.checkClientReschedule(b, allDay, '2026-12-03', '4pm-10pm', NOW).ok, true);
+});

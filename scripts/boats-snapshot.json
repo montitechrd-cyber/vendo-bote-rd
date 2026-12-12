@@ -5,7 +5,7 @@
   {
    "name": "Coral de Hielo",
    "slug": "coral-de-hielo",
-   "description": "Renta de Coral de Hielo en Boca Chica, con capacidad para 30 personas. Yate con salón interior, camarotes y baños. El servicio normal incluye 1 hora de jetski, agua, hielo, gasolina y tripulación. Con el combo completo se agrega decoración, bizcocho y BBQ en vivo; el precio del combo varía según el día de la semana. También puedes rentarlo con BBQ en vivo y 1 hora de jetski por $1,000 USD: escríbenos por WhatsApp para coordinarlo.",
+   "description": "Renta de Coral de Hielo en Boca Chica, con capacidad para 30 personas. Yate con salón interior, camarotes y baños. El servicio normal incluye 1 hora de jetski, agua, hielo, gasolina y tripulación. Con el combo completo se agrega decoración, bizcocho y BBQ en vivo; el precio del combo varía según el día de la semana. También puedes rentarlo con BBQ en vivo y 1 hora de jetski por $1,000 USD: escríbenos por WhatsApp para coordinarlo. Los domingos no se incluye el jetski.",
    "short_description": "Yate Coral de Hielo en Boca Chica para hasta 30 personas.",
    "location": "Boca Chica",
    "capacity": 30,
@@ -1229,6 +1229,70 @@
     ]
    },
    "featured_rank": 2
+  },
+  {
+   "name": "Pollo & Trini",
+   "slug": "pollo-y-trini",
+   "description": "Renta de Pollo & Trini en Boca Chica, con capacidad para 25 personas. Yate con flybridge y salón interior. Horarios: de 10:00 AM a 4:00 PM o de 4:00 PM a 10:00 PM. El servicio normal incluye 1 hora de jetski, agua, hielo, gasolina y tripulación. El precio varía según el día de la semana. Con el combo de cumpleaños se agrega decoración, bizcocho, parrillada, cocinero y refresco. Los domingos no se incluye el jetski.",
+   "short_description": "Yate Pollo & Trini en Boca Chica para hasta 25 personas.",
+   "location": "Boca Chica",
+   "capacity": 25,
+   "length_ft": null,
+   "year": null,
+   "brand": null,
+   "price_per_day": 650,
+   "images": [
+    "/assets/img/RENTAS/POLLO Y TRINI/portada.jpg",
+    "/assets/img/RENTAS/POLLO Y TRINI/portada.mp4",
+    "/assets/img/RENTAS/POLLO Y TRINI/foto-1.jpg",
+    "/assets/img/RENTAS/POLLO Y TRINI/foto-2.jpg",
+    "/assets/img/RENTAS/POLLO Y TRINI/foto-3.jpg"
+   ],
+   "features": [],
+   "amenities": [
+    "1 hora de jetski",
+    "Agua",
+    "Hielo",
+    "Gasolina",
+    "Tripulación"
+   ],
+   "rules": [
+    "Máximo 25 personas",
+    "Horarios: 10:00 AM – 4:00 PM o 4:00 PM – 10:00 PM"
+   ],
+   "available": true,
+   "featured": false,
+   "for_sale": false,
+   "sale_price": null,
+   "sale_description": null,
+   "pricing_scheme": {
+    "type": "day_based",
+    "time_slots": [
+     "10am-4pm",
+     "4pm-10pm"
+    ],
+    "weekend_all_day": true,
+    "prices": {
+     "weekday": 650,
+     "weekday_birthday": 1000,
+     "weekend": 750,
+     "weekend_birthday": 1200
+    },
+    "birthday_combo": [
+     "Decoración",
+     "Bizcocho",
+     "Parrillada",
+     "Cocinero",
+     "Refresco"
+    ],
+    "included": [
+     "1 hora de jetski",
+     "Agua",
+     "Hielo",
+     "Gasolina",
+     "Tripulación"
+    ]
+   }
   }
  ]
 }

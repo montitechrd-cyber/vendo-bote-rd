@@ -241,7 +241,11 @@
 
   function getSlotDefs() {
     const scheme = boat && boat.pricing_scheme;
-    if (scheme && scheme.type === 'day_based') return DEFAULT_SLOTS;
+    // Por día: turnos propios si el esquema los trae (p. ej. 10am-4pm), con el ícono y nombre del turno equivalente
+    if (scheme && scheme.type === 'day_based') {
+      if (!(scheme.time_slots && scheme.time_slots.length)) return DEFAULT_SLOTS;
+      return scheme.time_slots.map(k => DEFAULT_SLOTS.find(d => d.key === k) || Object.assign({}, k.startsWith('4pm') || k.startsWith('5pm') ? DEFAULT_SLOTS[1] : DEFAULT_SLOTS[0], { key: k, label: window.VBR.slotLabel(k) }));
+    }
     if (scheme && scheme.time_slots && scheme.time_slots.length) {
       const icons = ['🌅', '☀️', '🌆', '🌙'];
       return scheme.time_slots.map((label, i) => ({ key: label, label, shortLabel: 'Turno ' + (i + 1), icon: icons[i] || '🕐' }));
@@ -257,8 +261,9 @@
   /* ── Precios por día de la semana + combo de cumpleaños ── */
   const isDayBased = () => !!(boat && boat.pricing_scheme && boat.pricing_scheme.type === 'day_based');
   const isWeekendDate = (ds) => [0, 6].includes(new Date(ds + 'T00:00:00').getDay());
-  // Tarifa de fin de semana: solo sábado/domingo EN LA TARDE; la mañana cuesta lo mismo que de lunes a viernes.
-  const dayKey = () => (selDate && isWeekendDate(selDate) && selSlot === '4pm-10pm') ? 'weekend' : 'weekday';
+  // Tarifa de fin de semana: sábado/domingo EN LA TARDE (la mañana cuesta lo mismo que de lunes a viernes),
+  // o cualquier turno del sábado/domingo si el esquema trae weekend_all_day. Misma regla que utils/booking-quote.
+  const dayKey = () => (selDate && isWeekendDate(selDate) && (boat.pricing_scheme.weekend_all_day || selSlot === '4pm-10pm')) ? 'weekend' : 'weekday';
   const dayBasedMinPrice = () => Math.min(...Object.values(boat.pricing_scheme.prices));
 
   function renderDayBasedUI() {
@@ -278,15 +283,19 @@
     if (boat.location !== 'Boca Chica') return;
     const s = boat.pricing_scheme;
     const dayBased = isDayBased();
-    const base = (dayBased && s.included) || ['Agua', 'Hielo', 'Gasolina', 'Tripulación'];
     const sunday = !!selDate && new Date(selDate + 'T00:00:00').getDay() === 0;
-    // Los domingos el combo no incluye la hora de jetski (en ninguna embarcación)
-    const combo = (dayBased && selBirthday) ? (s.birthday_combo || []).filter(i => !(sunday && /jetski|jet ski/i.test(i))) : [];
+    // Los domingos ninguna embarcación incluye jetski: ni en el servicio normal ni en el combo
+    const isJetski = (i) => /jetski|jet ski/i.test(i);
+    const fullBase = (dayBased && s.included) || ['Agua', 'Hielo', 'Gasolina', 'Tripulación'];
+    const fullCombo = (dayBased && selBirthday) ? (s.birthday_combo || []) : [];
+    const base = fullBase.filter(i => !(sunday && isJetski(i)));
+    const combo = fullCombo.filter(i => !(sunday && isJetski(i)));
+    const sundayNote = sunday && fullBase.concat(fullCombo).some(isJetski) ? '<div class="inc-note">Los domingos no se incluye el jetski.</div>' : '';
     // con el combo, la lista del combo se muestra completa (incluye parrillada y cocinero) y arriba solo queda lo que el combo no repite
     const baseShown = combo.length ? base.filter(i => !combo.includes(i)) : base;
     document.getElementById('included-title').textContent = 'Incluido en el precio';
     document.getElementById('included-text').innerHTML = baseShown.map(i => incChip(i, false)).join('') +
-      (combo.length ? '<div class="inc-combo-title">🎉 Con el combo de cumpleaños</div>' + combo.map(i => incChip(i, true)).join('') + (sunday && (s.birthday_combo || []).some(i => /jetski|jet ski/i.test(i)) ? '<div class="inc-note">Los domingos el combo no incluye el jetski.</div>' : '') : '');
+      (combo.length ? '<div class="inc-combo-title">🎉 Con el combo de cumpleaños</div>' + combo.map(i => incChip(i, true)).join('') : '') + sundayNote;
   }
 
   window.toggleBirthday = function (checked) { selBirthday = !!checked; renderIncluded(); updateSummary(); };
@@ -527,7 +536,7 @@
       const k = dayKey();
       base = scheme.prices[k];
       durationLabel = '1 turno (6 horas)';
-      scheduleLabel = selSlot === '9am-3pm' ? '9:00 AM – 3:00 PM' : '4:00 PM – 10:00 PM';
+      scheduleLabel = (defs.find(d => d.key === selSlot) || DEFAULT_SLOTS[1]).label;
       if (selBirthday) extraLines.push({ label: 'Combo de cumpleaños', price: scheme.prices[k + '_birthday'] - base, hidden: true });
     } else if (scheme) {
       const pkg = (scheme.packages || []).find(p => p.hours === selPackageHours) || scheme.packages[0];

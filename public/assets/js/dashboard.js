@@ -144,7 +144,7 @@
     window.VBR_reschedule.open({
       mode: 'client', opener,
       booking: { id: b.id, boat_id: b.boat_id, boat_name: b.boat_name, start_date: b.start_date, schedule: b.schedule },
-      slots: b.reschedule.slots, weekendLocked: b.reschedule.weekend_locked,
+      slots: b.reschedule.slots, weekendLocked: b.reschedule.weekend_locked, weekendAllDay: b.reschedule.weekend_all_day,
       minDate: today > b.reschedule.min_date ? today : b.reschedule.min_date, maxDate: b.reschedule.max_date,
       onDone: () => loadBookings(),
     });

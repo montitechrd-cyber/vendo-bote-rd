@@ -142,6 +142,7 @@ router.get('/my', authRequired, async (req, res) => {
         state, slots: validSchedulesFor({ pricing_scheme: boat_pricing_scheme }),
         min_date: b.start_date, max_date: resched.addDays(b.start_date, resched.CLIENT_WINDOW_DAYS),
         weekend_locked: resched.priceCategory({ pricing_scheme: boat_pricing_scheme }, b.start_date, b.schedule) === 'weekday',
+        weekend_all_day: !!(boat_pricing_scheme && JSON.parse(boat_pricing_scheme).weekend_all_day),
       } : { state };
       return { ...rest, boat_images: JSON.parse(b.boat_images || '[]'), reschedule };
     }));

@@ -2,7 +2,7 @@
 // Las fechas son 'YYYY-MM-DD' y los turnos son las claves de siempre ('9am-3pm', '4pm-10pm', 'full-day', ...).
 // Todo se calcula en hora de República Dominicana (utils/booking-time).
 const { nowInDR, slotStartMinutes, isSlotClosed } = require('./booking-time');
-const { validSchedulesFor } = require('./booking-quote');
+const { validSchedulesFor, isWeekendRate } = require('./booking-quote');
 const { isRealDate } = require('./dates');
 
 const MIN_HOURS_NOTICE = 24;       // el cliente debe cambiar con 24 h o más de antelación
@@ -40,12 +40,12 @@ function hoursUntilStart(dateStr, schedule, now = new Date()) {
   return (startAbs - nowAbs) / 60;
 }
 
-// Categoría de precio de un turno: 'weekend' (sáb/dom en '4pm-10pm') o 'weekday'. Solo importa en esquemas day_based;
+// Categoría de precio de un turno: 'weekend' (sáb/dom en '4pm-10pm', o todo el día con weekend_all_day) o 'weekday'. Solo importa en esquemas day_based;
 // en paquetes o precio fijo el precio no depende de la fecha y devuelve null.
 function priceCategory(boat, dateStr, schedule) {
   const scheme = boat && boat.pricing_scheme ? JSON.parse(boat.pricing_scheme) : null;
   if (scheme?.type !== 'day_based') return null;
-  return ([0, 6].includes(dayOfWeek(dateStr)) && schedule === '4pm-10pm') ? 'weekend' : 'weekday';
+  return isWeekendRate(scheme, dayOfWeek(dateStr), schedule) ? 'weekend' : 'weekday';
 }
 const RANK = { weekday: 0, weekend: 1 };
 // true si el turno nuevo cuesta más que el original

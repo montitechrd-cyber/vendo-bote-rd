@@ -41,6 +41,30 @@ test('day_based: entre semana, fin de semana (solo tarde) y combo', () => {
   assert.doesNotMatch(d.meta, /jetski/i);
 });
 
+// Pollo & Trini: turnos propios (10am-4pm / 4pm-10pm) y tarifa de fin de semana en cualquier turno del sábado/domingo
+const allDayBoat = {
+  location: 'Boca Chica', capacity: 25, price_per_day: 650,
+  pricing_scheme: JSON.stringify({
+    type: 'day_based', time_slots: ['10am-4pm', '4pm-10pm'], weekend_all_day: true,
+    prices: { weekday: 650, weekday_birthday: 1000, weekend: 750, weekend_birthday: 1200 },
+    birthday_combo: ['1 hora de jetski', 'Decoración'],
+  }),
+};
+test('day_based con weekend_all_day: sáb/dom cuestan tarifa de fin de semana en ambos turnos', () => {
+  const q = (date, schedule, extra = {}) => computeQuote(allDayBoat, { start_date: date, schedule, guests: 25, ...extra }, NOW);
+  assert.strictEqual(q(MON, '10am-4pm').total, 650);
+  assert.strictEqual(q(MON, '4pm-10pm').total, 650);
+  assert.strictEqual(q(SAT, '10am-4pm').total, 750);
+  assert.strictEqual(q(SUN, '4pm-10pm').total, 750);
+  assert.match(q(SAT, '10am-4pm').meta, /^Sábado\/domingo: 750/);
+  assert.strictEqual(q(MON, '10am-4pm', { birthday_combo: true }).total, 1000);
+  assert.strictEqual(q(SAT, '10am-4pm', { birthday_combo: true }).total, 1200);
+  assert.strictEqual(q(SAT, '10am-4pm', { birthday_combo: true }).additionalsPrice, 450);
+  // los turnos por defecto no valen para esta embarcación
+  assert.deepStrictEqual(q(MON, '9am-3pm'), { ok: false, status: 400, error: 'Turno inválido' });
+  assert.strictEqual(q(MON, '10am-4pm', { guests: 26 }).error, 'Máximo 25 personas');
+});
+
 test('paquetes: extras, personas extra y comidas', () => {
   const q = computeQuote(pkgBoat, {
     start_date: MON, schedule: 'full-day', guests: 10, package_hours: '8', extra_hours: '2',
@@ -60,7 +84,9 @@ test('paquetes: extras, personas extra y comidas', () => {
 test('precio fijo', () => {
   const q = computeQuote(fixedBoat, { start_date: MON, schedule: '9am-3pm', guests: 2 }, NOW);
   assert.strictEqual(q.total, 750);
-  assert.match(q.meta, /^Todo incluido/);
+  assert.match(q.meta, /^Todo incluido: 1h de Jet Ski/);
+  // los domingos ninguna embarcación incluye jetski
+  assert.doesNotMatch(computeQuote(fixedBoat, { start_date: SUN, schedule: '9am-3pm', guests: 2 }, NOW).meta, /jet ?ski/i);
   assert.strictEqual(computeQuote({ ...fixedBoat, location: 'Samaná' }, { start_date: MON, schedule: '9am-3pm', guests: 2 }, NOW).meta, null);
 });
 
