@@ -794,7 +794,7 @@ async function migrateFeaturedOrder() {
 async function addPolloYTrini() {
   const exists = await pool.query("SELECT 1 FROM boats WHERE slug = 'pollo-y-trini'");
   if (exists.rowCount) return;
-  const b = {"name": "Pollo & Trini", "slug": "pollo-y-trini", "description": "Renta de Pollo & Trini en Boca Chica, con capacidad para 25 personas. Yate con flybridge y salón interior. Horarios: de 10:00 AM a 4:00 PM o de 4:00 PM a 10:00 PM. El servicio normal incluye 1 hora de jetski, agua, hielo, gasolina y tripulación. El precio varía según el día de la semana. Con el combo de cumpleaños se agrega decoración, bizcocho, parrillada, cocinero y refresco. Los domingos no se incluye el jetski.", "short_description": "Yate Pollo & Trini en Boca Chica para hasta 25 personas.", "location": "Boca Chica", "capacity": 25, "length_ft": null, "year": null, "brand": null, "price_per_day": 650, "images": ["/assets/img/RENTAS/POLLO Y TRINI/portada.jpg", "/assets/img/RENTAS/POLLO Y TRINI/portada.mp4", "/assets/img/RENTAS/POLLO Y TRINI/foto-1.jpg", "/assets/img/RENTAS/POLLO Y TRINI/foto-2.jpg", "/assets/img/RENTAS/POLLO Y TRINI/foto-3.jpg"], "features": [], "amenities": ["1 hora de jetski", "Agua", "Hielo", "Gasolina", "Tripulación"], "rules": ["Máximo 25 personas", "Horarios: 10:00 AM – 4:00 PM o 4:00 PM – 10:00 PM"], "available": true, "featured": false, "for_sale": false, "sale_price": null, "sale_description": null, "pricing_scheme": {"type": "day_based", "time_slots": ["10am-4pm", "4pm-10pm"], "weekend_all_day": true, "prices": {"weekday": 650, "weekday_birthday": 1000, "weekend": 750, "weekend_birthday": 1200}, "birthday_combo": ["Decoración", "Bizcocho", "Parrillada", "Cocinero", "Refresco"], "included": ["1 hora de jetski", "Agua", "Hielo", "Gasolina", "Tripulación"]}};
+  const b = {"name": "Pollo & Trini", "slug": "pollo-y-trini", "description": "Renta de Pollo & Trini en Boca Chica, con capacidad para 25 personas. Yate con flybridge y salón interior. Horarios: de 10:00 AM a 4:00 PM o de 4:00 PM a 10:00 PM. El servicio normal incluye 1 hora de jetski, agua, hielo, gasolina y tripulación. El precio varía según el día de la semana. Con el combo de cumpleaños se agrega decoración, bizcocho, parrillada, cocinero y refresco. Los domingos no se incluye el jetski.", "short_description": "Yate Pollo & Trini en Boca Chica para hasta 25 personas.", "location": "Boca Chica", "capacity": 25, "length_ft": null, "year": null, "brand": null, "price_per_day": 650, "images": ["/assets/img/RENTAS/POLLO Y TRINI/video.mp4", "/assets/img/RENTAS/POLLO Y TRINI/portada.jpg", "/assets/img/RENTAS/POLLO Y TRINI/foto-1.jpg", "/assets/img/RENTAS/POLLO Y TRINI/foto-2.jpg", "/assets/img/RENTAS/POLLO Y TRINI/foto-3.jpg"], "features": [], "amenities": ["1 hora de jetski", "Agua", "Hielo", "Gasolina", "Tripulación"], "rules": ["Máximo 25 personas", "Horarios: 10:00 AM – 4:00 PM o 4:00 PM – 10:00 PM"], "available": true, "featured": false, "for_sale": false, "sale_price": null, "sale_description": null, "pricing_scheme": {"type": "day_based", "time_slots": ["10am-4pm", "4pm-10pm"], "weekend_all_day": true, "prices": {"weekday": 650, "weekday_birthday": 1000, "weekend": 750, "weekend_birthday": 1200}, "birthday_combo": ["Decoración", "Bizcocho", "Parrillada", "Cocinero", "Refresco"], "included": ["1 hora de jetski", "Agua", "Hielo", "Gasolina", "Tripulación"]}};
   await pool.query(
     `INSERT INTO boats (name, slug, description, short_description, location, capacity, price_per_day, images, features, amenities, rules, available, featured, pricing_scheme)
      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,'[]',$9,$10,true,false,$11)`,
@@ -811,6 +811,10 @@ async function migrateSundayNoJetski() {
     if (/domingo/i.test(d)) continue;
     await pool.query('UPDATE boats SET description = $1 WHERE id = $2', [d.trim() + ' Los domingos no se incluye el jetski.', b.id]);
   }
+}
+// Pollo & Trini: el video completo pasa a ser la portada (vista previa sin audio en el catálogo, con audio al abrirlo).
+async function migratePolloYTriniVideo() {
+  await pool.query('UPDATE boats SET images = $1 WHERE slug = $2', [JSON.stringify(["/assets/img/RENTAS/POLLO Y TRINI/video.mp4", "/assets/img/RENTAS/POLLO Y TRINI/portada.jpg", "/assets/img/RENTAS/POLLO Y TRINI/foto-1.jpg", "/assets/img/RENTAS/POLLO Y TRINI/foto-2.jpg", "/assets/img/RENTAS/POLLO Y TRINI/foto-3.jpg"]), 'pollo-y-trini']);
 }
 async function migrateCatamaran36() {
   const { rows } = await pool.query("SELECT id, pricing_scheme FROM boats WHERE slug = 'catamaran-36' OR name ILIKE '%Catamar_n 36%'");
@@ -872,6 +876,7 @@ async function init() {
   await runDataMigrationOnce('2026-12-10-featured-order', migrateFeaturedOrder);
   await runDataMigrationOnce('2026-12-11-pollo-y-trini', addPolloYTrini);
   await runDataMigrationOnce('2026-12-11-sunday-no-jetski', migrateSundayNoJetski);
+  await runDataMigrationOnce('2026-12-12-pollo-y-trini-video', migratePolloYTriniVideo);
   console.log('  Base de datos PostgreSQL lista.');
   return db;
 }
